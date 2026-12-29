@@ -44,15 +44,15 @@ function answer(query: string): object[] {
   }
   if (query.includes("wdt:P10661 wd:Q400 ")) return exhibitionRows(["Q100", "Q101"]);
   if (query.includes("wdt:P10661 wd:Q401 ")) return exhibitionRows(["Q100"]);
-  if (query.includes("wikibase:around") && query.includes("?until")) return exhibitionRows(["Q100", "Q103"]);
-  if (query.includes("wikibase:around")) {
+  if (query.includes("geof:distance") && query.includes("?until")) return exhibitionRows(["Q100", "Q103"]);
+  if (query.includes("geof:distance")) {
     return [{ venue: uri("Q200"), location: lit("Point(8.4 49.01)"), count: lit("3") }];
   }
   if (query.includes("?cityDescription")) {
-    return /mwapi:search "teststadt"/.test(query) ? [{ city: uri("Q900"), cityDescription: lit("erfundene Stadt") }] : [];
+    return listed("city").includes("Q900") ? [{ city: uri("Q900"), cityDescription: lit("erfundene Stadt") }] : [];
   }
   if (query.includes("COUNT(DISTINCT ?ex)")) {
-    return /mwapi:search "testmuseum"|srsearch "tesmuseum~/.test(query) ? [{ venue: uri("Q200"), count: lit("3") }] : [];
+    return listed("venue").includes("Q200") ? [{ venue: uri("Q200"), count: lit("3") }] : [];
   }
   if (query.includes("schema:description")) {
     const rows: Record<string, [string, object][]> = {
@@ -89,13 +89,24 @@ function answer(query: string): object[] {
     return listed("ex").flatMap((ex) =>
       (exhibitions[ex]?.creators ?? []).map((creator) => ({ ex: uri(ex), creator: uri(creator) })));
   }
-  const ids = listed("ex").length ? listed("ex")
-    : query.includes('srsearch "licht') ? ["Q101"]
-    : query.includes('srsearch "zoe') ? ["Q100", "Q101"]
-    : query.includes('srsearch "farbe') ? ["Q100"]
-    : query.includes("srsearch") ? []
-    : ["Q100", "Q102", "Q103"];
-  return exhibitionRows(ids);
+  return exhibitionRows(listed("ex").length ? listed("ex") : ["Q100", "Q102", "Q103"]);
+}
+
+/** Wikidata's own search, by name or as full text. */
+function find(params: URLSearchParams): object {
+  const name = params.get("search");
+  if (name !== null) {
+    const id = { teststadt: "Q900", testmuseum: "Q200" }[name];
+    return { search: id ? [{ id }] : [] };
+  }
+  const text = params.get("srsearch")!;
+  const ids = text.includes("P31=Q33506") ? (text.startsWith("tesmuseum~") ? ["Q200"] : [])
+    : !text.includes("P31=Q464980") ? []
+    : text.startsWith("licht") ? ["Q101"]
+    : text.startsWith("zoe") ? ["Q100", "Q101"]
+    : text.startsWith("farbe") ? ["Q100"]
+    : [];
+  return { query: { search: ids.map((title) => ({ title })) } };
 }
 
 const exhibitionRows = (ids: string[]) =>
@@ -135,7 +146,7 @@ export async function mockWikidata(context: BrowserContext) {
     const url = new URL(request.url());
     if (url.protocol.startsWith("http")) state.hosts.add(url.host);
   });
-  await context.route("https://query.wikidata.org/**", async (route) => {
+  await context.route("https://query-next.wikidata.org/**", async (route) => {
     if (state.down) return route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" } });
     const request = route.request();
     const query = request.method() === "POST"
@@ -146,6 +157,14 @@ export async function mockWikidata(context: BrowserContext) {
       contentType: "application/sparql-results+json",
       headers: { "access-control-allow-origin": "*" },
       body: JSON.stringify({ head: { vars: [] }, results: { bindings: answer(query) } }),
+    });
+  });
+  await context.route("https://www.wikidata.org/w/api.php**", async (route) => {
+    if (state.down) return route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" } });
+    const params = new URL(route.request().url()).searchParams;
+    state.queries.push(params.toString());
+    await route.fulfill({
+      contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(find(params)),
     });
   });
   await context.route("https://commons.wikimedia.org/w/api.php**", (route) =>

@@ -1,14 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchDetails, fetchNearby, searchEverything } from "../../src/wikidata/api";
 import { parseRetryAfter, resetRateLimit, sparql, type Row } from "../../src/wikidata/client";
-import { parseExhibitions, parseInfo, parseLabels, parsePoint, parseWorks } from "../../src/wikidata/parse";
-import { matchingText, sanitizeSearch } from "../../src/wikidata/queries";
+import { parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseWorks } from "../../src/wikidata/parse";
+import { exhibitionsQuery, labelsQuery, matching, nearbyVenuesQuery, sanitizeSearch } from "../../src/wikidata/queries";
+import { entitySearch, fullText } from "../../src/wikidata/search";
 
 const uri = (id: string) => ({ type: "uri" as const, value: `http://www.wikidata.org/entity/${id}` });
 const uriOf = (value: string) => ({ type: "uri" as const, value });
 const lit = (value: string, lang?: string) => ({ type: "literal" as const, value, ...(lang ? { "xml:lang": lang } : {}) });
 const reply = (bindings: Row[], init?: ResponseInit) =>
   new Response(JSON.stringify({ head: { vars: [] }, results: { bindings } }), init);
+
+/** What a request asks for: a SPARQL query, or the words sent to one of Wikidata's searches. */
+const asked = (input: unknown, init?: RequestInit) => {
+  const params = init?.body instanceof URLSearchParams ? init.body : new URL(String(input)).searchParams;
+  return { query: params.get("query") ?? "", fullText: params.get("srsearch"), entity: params.get("search") };
+};
+const found = (ids: string[]) =>
+  new Response(JSON.stringify({ query: { search: ids.map((title) => ({ title })) }, search: ids.map((id) => ({ id })) }));
 
 describe("parsing", () => {
   it("merges rows of one work", () => {
@@ -27,6 +36,15 @@ describe("parsing", () => {
     const rows = [image("B"), image("A")].map((value) => ({ ex: uri("Q1"), work: uri("Q2"), image: value }));
     expect(parseWorks(rows).works.get("Q2")!.imageFile).toBe("A.jpg");
     expect(parseWorks(rows.reverse()).works.get("Q2")!.imageFile).toBe("A.jpg");
+  });
+
+  it("reads details from separate rows and takes the earliest of several dates", () => {
+    const inception = (year: string) => ({ inception: lit(`${year}-01-01T00:00:00Z`), inceptionPrecision: lit("9") });
+    const image = uriOf("http://commons.wikimedia.org/wiki/Special:FilePath/A.jpg");
+    const rows = [{ image }, inception("1905"), inception("1903")].map((row) => ({ ex: uri("Q1"), work: uri("Q2"), ...row }));
+    const expected = { inception: { value: "1903", precision: "year" } };
+    expect(parseWorks(rows).works.get("Q2")).toMatchObject({ ...expected, imageFile: "A.jpg" });
+    expect(parsePicturedWorks(rows.reverse())).toMatchObject([{ ...expected, file: "A.jpg" }]);
   });
 
   it("merges venues and keeps the widest period", () => {
@@ -71,7 +89,13 @@ describe("parsing", () => {
 
 it("neutralises quotes and operators in user input", () => {
   expect(sanitizeSearch('Munch" . } DROP haswbstatement:P31')).toBe("munch drop haswbstatement p31");
-  expect(matchingText([sanitizeSearch('a" b')])).toContain('"a b haswbstatement:');
+});
+
+it("uses standard SPARQL only, without extensions of the old query service", () => {
+  const queries = [
+    exhibitionsQuery(matching(["Q1"], ["Q2"])), labelsQuery(["Q1"]), nearbyVenuesQuery({ lat: 49, lon: 8.4 }, 15),
+  ];
+  for (const query of queries) expect(query).not.toMatch(/hint:|wikibase:(mwapi|around|box)|bd:/);
 });
 
 describe("client", () => {
@@ -105,6 +129,21 @@ describe("client", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("does not let a busy text search block the query service", async () => {
+    fetchMock.mockImplementation(async (input) => String(input).includes("/w/api.php")
+      ? new Response("", { status: 429, headers: { "Retry-After": "120" } }) : reply([]));
+    await expect(entitySearch("test", "de")).rejects.toMatchObject({ kind: "rate-limited" });
+    expect(await sparql("ASK{}")).toEqual([]);
+  });
+
+  it("treats search errors with status 200 as errors, and an empty search needs no query", async () => {
+    fetchMock.mockImplementation(async () => new Response('{"error":{"code":"internal_api_error"}}'));
+    await expect(fullText("test", ["Q5"], 10)).rejects.toMatchObject({ kind: "server" });
+    fetchMock.mockReset().mockImplementation(async () => found([]));
+    expect(await searchEverything("nichts", "de")).toMatchObject({ cities: [], museums: [], exhibitions: [], error: null });
+    expect(fetchMock.mock.calls.every(([url]) => String(url).includes("/w/api.php"))).toBe(true);
+  });
+
   it("treats a truncated answer with status 200 as an error", async () => {
     fetchMock.mockResolvedValue(new Response('{"results":{"bindings":[ java.util.concurrent.TimeoutException'));
     await expect(sparql("ASK{}")).rejects.toMatchObject({ kind: "server" });
@@ -126,8 +165,9 @@ describe("client", () => {
   });
 
   it("keeps the other results if one part of the search fails, and drops cities that only start alike", async () => {
-    fetchMock.mockImplementation(async (input) => {
-      const query = new URL(String(input)).searchParams.get("query")!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const { query, fullText, entity } = asked(input, init);
+      if (fullText || entity) return found(["Q1", "Q2"]);
       if (query.includes("COUNT(DISTINCT ?ex)")) return new Response("", { status: 500 });
       if (query.includes("?cityDescription")) return reply([{ city: uri("Q1") }, { city: uri("Q2") }]);
       if (query.includes("skos:altLabel")) {
@@ -148,13 +188,15 @@ describe("client", () => {
   it("allows typing errors and unrelated words only if nothing matches exactly", async () => {
     const museums = { Q1: "Louisiana Museum of Modern Art", Q2: "Museum am See", Q3: "Louisiana State Museum" };
     let exact = false;
-    fetchMock.mockImplementation(async (input) => {
-      const query = new URL(String(input)).searchParams.get("query")!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const { query, fullText, entity } = asked(input, init);
+      if (entity) return found(entity === "kobenhaven" ? ["Q4"] : []);
+      if (fullText) return found(fullText.includes("P31=Q33506") && (exact || fullText.startsWith("lousiana~ ")) ? ["Q1", "Q2", "Q3"] : []);
       if (query.includes("COUNT(DISTINCT ?ex)")) {
-        return reply(exact || query.includes('"lousiana~ ')
+        return reply(query.includes("wd:Q1 ")
           ? [{ venue: uri("Q2"), count: lit("9") }, { venue: uri("Q3"), count: lit("1") }, { venue: uri("Q1"), count: lit("5") }] : []);
       }
-      if (query.includes("?cityDescription")) return reply(query.includes('"kobenhaven"') ? [{ city: uri("Q4") }] : []);
+      if (query.includes("?cityDescription")) return reply(query.includes("wd:Q4 ") ? [{ city: uri("Q4") }] : []);
       if (query.includes("skos:altLabel")) {
         return reply(Object.entries({ ...museums, Q4: "København" }).filter(([id]) => query.includes(`wd:${id} `))
           .map(([id, name]) => ({ item: uri(id), kind: lit("label"), text: lit(name, "mul") })));
@@ -169,12 +211,12 @@ describe("client", () => {
     exact = true;
     fetchMock.mockClear();
     expect((await searchEverything("louisiana", "de")).similar).toBe(false);
-    expect(fetchMock.mock.calls.some(([url]) => new URL(String(url)).searchParams.get("query")!.includes("~"))).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => asked(url).fullText?.includes("~"))).toBe(false);
   });
 
   it("follows redirects, reports deleted entries and unites creators", async () => {
-    fetchMock.mockImplementation(async (input) => {
-      const query = new URL(String(input)).searchParams.get("query")!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const { query } = asked(input, init);
       if (query.includes("owl:sameAs")) {
         return reply([{ ex: uri("Q1"), target: uri("Q2") }, { ex: uri("Q3") }]);
       }
@@ -196,10 +238,10 @@ describe("client", () => {
 
 describe("nearby", () => {
   const position = { lat: 49.0012, lon: 8.3835 };
-  const nearbyReply = (recent: () => Response) => vi.fn(async (_: unknown, init?: RequestInit) => {
-    const query = new URLSearchParams(String(init?.body ?? "")).get("query") ?? new URL(String(_)).searchParams.get("query") ?? "";
+  const nearbyReply = (recent: () => Response) => vi.fn(async (input: unknown, init?: RequestInit) => {
+    const { query } = asked(input, init);
     if (query.includes("?until")) return recent();
-    if (query.includes("wikibase:around")) {
+    if (query.includes("geof:distance")) {
       return reply([
         { venue: uri("Q8"), location: lit("Point(8.45 49.0)"), count: lit("1") },
         { venue: uri("Q7"), location: lit("Point(8.4 49.0)"), count: lit("2") },

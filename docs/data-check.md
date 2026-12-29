@@ -1,6 +1,6 @@
 # Wikidata coverage check
 
-As of 29 December 2026. All figures come from queries against `https://query.wikidata.org/sparql`.
+As of 29 December 2026. All figures come from queries against `https://query.wikidata.org/sparql`, the old query service. The app has since moved to `query-next.wikidata.org`; results were compared and match, but the timings and the query below apply to the old service only.
 
 Changes from the original brief:
 

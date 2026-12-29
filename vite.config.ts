@@ -2,13 +2,13 @@ import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
-import { APP_NAME, APP_TAGLINE, COMMONS_API, PICTURE_ORIGINS, SPARQL_ENDPOINT } from "./src/config.ts";
+import { APP_NAME, APP_TAGLINE, COMMONS_API, PICTURE_ORIGINS, SPARQL_ENDPOINT, WIKIDATA_API } from "./src/config.ts";
 
 /** Fills in the app name, and in builds lets the browser enforce that only Wikidata and Wikimedia Commons are contacted. */
 function html(): Plugin {
   const policy = [
     "default-src 'self'",
-    `connect-src 'self' ${new URL(SPARQL_ENDPOINT).origin} ${new URL(COMMONS_API).origin}`,
+    `connect-src 'self' ${[SPARQL_ENDPOINT, WIKIDATA_API, COMMONS_API].map((url) => new URL(url).origin).join(" ")}`,
     `img-src 'self' data: ${PICTURE_ORIGINS.join(" ")}`,
     "font-src 'self' data:",
     // React Aria adds a small style element at runtime.

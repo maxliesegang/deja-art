@@ -15,6 +15,13 @@ export function timeOf(row: Row, key: string): Inception {
   return time ? fromWikidataTime(time, Number(row[`${key}Precision`]?.value)) : UNKNOWN_DATE;
 }
 
+const earlier = (a: Inception, b: Inception): Inception =>
+  a.value === null || (b.value !== null && b.value < a.value) ? b : a;
+
+/** Rows come in no fixed order; of several dates always takes the earliest. */
+export const earliestOf = (rows: Row[], key: string): Inception =>
+  rows.map((row) => timeOf(row, key)).reduce(earlier, UNKNOWN_DATE);
+
 function pushUnique<T>(list: T[], item: T | null) {
   if (item !== null && !list.includes(item)) list.push(item);
 }
@@ -68,7 +75,7 @@ export function parseWorks(rows: Row[]): { works: Map<Qid, RawWork>; byExhibitio
     };
     pushUnique(work.creatorIds, qidOf(row, "creator"));
     pushUnique(work.collectionIds, qidOf(row, "collection"));
-    if (work.inception.value === null) work.inception = timeOf(row, "inception");
+    work.inception = earlier(work.inception, timeOf(row, "inception"));
     // Rows come in no fixed order; of several pictures always take the same one.
     const file = fileNameOf(row.image?.value);
     if (file && (work.imageFile === null || file < work.imageFile)) work.imageFile = file;
@@ -189,13 +196,17 @@ export interface RawPicturedWork {
   inception: Inception;
 }
 
-/** Keeps the order of the rows. */
+/** Keeps the order in which the works first appear. */
 export function parsePicturedWorks(rows: Row[]): RawPicturedWork[] {
   const result = new Map<Qid, RawPicturedWork>();
   for (const row of rows) {
     const id = qidOf(row, "work");
+    if (!id) continue;
     const file = fileNameOf(row.image?.value);
-    if (id && file && !result.has(id)) result.set(id, { id, file, inception: timeOf(row, "inception") });
+    const work = result.get(id) ?? { id, file: "", inception: UNKNOWN_DATE };
+    if (file && (!work.file || file < work.file)) work.file = file;
+    work.inception = earlier(work.inception, timeOf(row, "inception"));
+    result.set(id, work);
   }
-  return [...result.values()];
+  return [...result.values()].filter(({ file }) => file);
 }

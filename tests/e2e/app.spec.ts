@@ -6,7 +6,7 @@ const test = base.extend<{ wikidata: Awaited<ReturnType<typeof mockWikidata>> }>
   wikidata: [async ({ context }, use) => {
     const state = await mockWikidata(context);
     await use(state);
-    expect([...state.hosts].filter((host) => !["localhost:4180", "query.wikidata.org", "commons.wikimedia.org", "thumb.wikimedia.org"].includes(host))).toEqual([]);
+    expect([...state.hosts].filter((host) => !["localhost:4180", "query-next.wikidata.org", "www.wikidata.org", "commons.wikimedia.org", "thumb.wikimedia.org"].includes(host))).toEqual([]);
   }, { auto: true }],
 });
 
@@ -327,7 +327,7 @@ test("nearby search sends only a rounded position", async ({ page, context, wiki
   // Results survive a look at a museum.
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(running).toBeVisible();
-  expect(wikidata.queries.filter((query) => query.includes("wikibase:around"))).toHaveLength(2);
+  expect(wikidata.queries.filter((query) => query.includes("geof:distance"))).toHaveLength(2);
   expect(wikidata.queries.join()).toContain("Point(8.4 49)");
   expect(wikidata.queries.join()).not.toMatch(/8\.38|49\.00/);
 });

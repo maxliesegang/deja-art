@@ -2,7 +2,8 @@
 export const APP_NAME = "Déjà Art";
 export const APP_TAGLINE = "Wo war das noch mal?";
 
-export const SPARQL_ENDPOINT = "https://query.wikidata.org/sparql";
+export const SPARQL_ENDPOINT = "https://query-next.wikidata.org/sparql";
+export const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
 export const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 /** Where Commons serves pictures from. */
 export const PICTURE_ORIGINS = ["https://upload.wikimedia.org", "https://thumb.wikimedia.org"];

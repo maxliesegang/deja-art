@@ -9,10 +9,11 @@ import type {
 import { sparql } from "./client";
 import { fetchPictures } from "./commons";
 import {
-  emptyInfo, parseCreators, parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseResolved,
-  parseWorks, qidOf, timeOf, type Names, type RawInfo,
+  earliestOf, emptyInfo, parseCreators, parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseResolved,
+  parseWorks, qidOf, type Names, type RawInfo,
 } from "./parse";
 import * as q from "./queries";
+import { entitySearch, fullText } from "./search";
 
 const LABEL_CHUNK = 250;
 const MAX_PICTURED_WORKS = 24;
@@ -22,6 +23,8 @@ function chunk<T>(items: T[], size: number): T[][] {
   for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
   return result;
 }
+
+const unite = (lists: Qid[][]): Qid[] => [...new Set(lists.flat())];
 
 type NameLookup = (id: Qid) => Names;
 
@@ -85,7 +88,9 @@ export interface MuseumMatch extends Named {
 }
 
 async function searchCities(texts: string[], lang: Lang, fuzzy: boolean): Promise<CityMatch[]> {
-  const rows = await sparql(q.citiesQuery(texts, lang));
+  const ids = unite(await Promise.all(texts.map((text) => entitySearch(text, lang))));
+  if (ids.length === 0) return [];
+  const rows = await sparql(q.citiesQuery(ids, lang));
   const found = rows.flatMap((row) => {
     const id = qidOf(row, "city");
     return id ? [{ id, description: row.cityDescription?.value ?? null }] : [];
@@ -102,8 +107,10 @@ async function searchCities(texts: string[], lang: Lang, fuzzy: boolean): Promis
     .map((city) => ({ ...city, labels: names(city.id).labels }));
 }
 
-async function fetchMuseums(query: string): Promise<(MuseumMatch & { names: string[] })[]> {
-  const found = (await sparql(query)).flatMap((row) => {
+async function fetchMuseums(searches: Promise<Qid[]>[], limit: number): Promise<(MuseumMatch & { names: string[] })[]> {
+  const ids = unite(await Promise.all(searches));
+  if (ids.length === 0) return [];
+  const found = (await sparql(q.venuesQuery(ids, limit))).flatMap((row) => {
     const id = qidOf(row, "venue");
     return id ? [{ id, exhibitionCount: Number(row.count?.value ?? 0) }] : [];
   });
@@ -113,8 +120,15 @@ async function fetchMuseums(query: string): Promise<(MuseumMatch & { names: stri
 
 const withoutNames = ({ id, labels, exhibitionCount }: MuseumMatch): MuseumMatch => ({ id, labels, exhibitionCount });
 
+async function searchMuseums(text: string, words: string[], lang: Lang): Promise<MuseumMatch[]> {
+  const searches = [entitySearch(text, lang), fullText(q.searchTerms(words, false), q.VENUE_CLASSES, 20)];
+  return (await fetchMuseums(searches, 8)).map(withoutNames);
+}
+
+/** Any one of the words is enough and may be misspelt, so the best have to be picked here. */
 async function searchSimilarMuseums({ subject, distinctive }: QueryParts): Promise<MuseumMatch[]> {
-  const rated = (await fetchMuseums(q.similarMuseumsQuery(subject)))
+  const searches = subject.map((word) => fullText(q.searchTerms([word], true), q.VENUE_CLASSES, 50));
+  const rated = (await fetchMuseums(searches, 100))
     .map((museum) => ({ museum, ...similarity(distinctive, museum.names) }));
   const best = Math.max(1, ...rated.map(({ matched }) => matched));
   return rated
@@ -122,6 +136,15 @@ async function searchSimilarMuseums({ subject, distinctive }: QueryParts): Promi
     .sort((a, b) => a.errors - b.errors || b.museum.exhibitionCount - a.museum.exhibitionCount)
     .slice(0, 8)
     .map(({ museum }) => withoutNames(museum));
+}
+
+/** Matches the entry's own text, or a person who took part, is its subject or has a work in it. */
+async function searchExhibitions(words: string[], fuzzy = false): Promise<ExhibitionBase[]> {
+  const text = q.searchTerms(words, fuzzy);
+  const [exhibitions, people] = await Promise.all([
+    fullText(text, q.SEARCHED_CLASSES, 100), fullText(text, [q.HUMAN], 10),
+  ]);
+  return exhibitions.length + people.length > 0 ? fetchBases(q.matching(exhibitions, people)) : [];
 }
 
 export interface SearchResults {
@@ -157,8 +180,8 @@ export async function searchEverything(input: string, lang: Lang): Promise<Searc
 
   const exact = await collect(false, [
     searchCities(place ? [text, place] : [text], lang, false),
-    fetchMuseums(q.museumsQuery(text, words, lang)).then((museums) => museums.map(withoutNames)),
-    fetchBases(q.matchingText(words)),
+    searchMuseums(text, words, lang),
+    searchExhibitions(words),
   ]);
   const found = exact.museums.length + exact.exhibitions.length > 0;
   // In "louisiana museum in copenhagen" the city alone is not the answer.
@@ -169,7 +192,7 @@ export async function searchEverything(input: string, lang: Lang): Promise<Searc
     const similar = await collect(true, [
       exact.cities.length > 0 ? Promise.resolve(exact.cities) : searchCities(place ? [place] : [...new Set([text, ...distinctive])], lang, true),
       searchSimilarMuseums(parts),
-      fetchBases(q.matchingText(distinctive, true)),
+      searchExhibitions(distinctive, true),
     ]);
     // A city that was spelt correctly is not a mere resemblance.
     const onlyExactCity = exact.cities.length > 0 && similar.museums.length + similar.exhibitions.length === 0;
@@ -337,8 +360,8 @@ export async function fetchArtist(requested: Qid): Promise<ArtistDetails | null>
   return {
     id, ...own, exhibitions,
     info: plainInfo(info.get(id)),
-    birth: timeOf(life[0] ?? {}, "birth"),
-    death: timeOf(life[0] ?? {}, "death"),
+    birth: earliestOf(life, "birth"),
+    death: earliestOf(life, "death"),
     workCount: Number(count[0]?.count?.value ?? 0),
   };
 }
