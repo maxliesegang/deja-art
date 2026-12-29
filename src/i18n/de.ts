@@ -176,6 +176,7 @@ export const de = {
     privacy: "Datenschutz",
     privacyText: [
       "Deine Besuche bleiben auf diesem Gerät. Es gibt kein Konto und kein Tracking.",
+      "Die App selbst liegt bei GitHub Pages. GitHub sieht beim Laden der App deine IP-Adresse, aber weder deine Besuche noch deine Suchen.",
       "Ausstellungen und Werke lädt die App direkt von Wikidata, Bilder von Wikimedia Commons. Die Wikimedia Foundation sieht dabei wie bei jedem Seitenaufruf deine IP-Adresse und welche Bilder, Ausstellungen, Personen, Museen, Städte oder Suchwörter abgefragt werden. Wann du wo warst, wird nicht übertragen.",
       "Die Suche auf der Startseite läuft nur auf deinem Gerät.",
       "„In meiner Nähe“ schickt deinen Standort nur auf etwa 10 km gerundet an Wikidata.",

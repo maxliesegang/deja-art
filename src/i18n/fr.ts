@@ -176,6 +176,7 @@ export const fr: Messages = {
     privacy: "Confidentialité",
     privacyText: [
       "Vos visites restent sur cet appareil. Il n’y a ni compte ni suivi.",
+      "L’application elle-même est hébergée sur GitHub Pages. GitHub voit votre adresse IP au chargement de l’application, mais ni vos visites ni vos recherches.",
       "L’application charge les expositions et les œuvres directement depuis Wikidata, et les images depuis Wikimedia Commons. Comme pour toute page web, la Wikimedia Foundation voit votre adresse IP et les images, expositions, personnes, musées, villes ou mots recherchés. Les dates et lieux de vos visites ne sont jamais transmis.",
       "La recherche de la page d’accueil se fait uniquement sur votre appareil.",
       "« Près de moi » n’envoie votre position à Wikidata qu’arrondie à environ 10 km.",

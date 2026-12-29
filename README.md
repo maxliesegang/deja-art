@@ -15,6 +15,8 @@ npm run build      # static build in dist/
 
 Upload the contents of `dist/` to any web host; a subfolder works too. HTTPS is required for installation, offline use and location. Routing needs no server rules.
 
+Every push to `main` is tested and published to GitHub Pages (`.github/workflows/deploy.yml`). In the repository settings, Pages must use "GitHub Actions" as its source. When changing the host, update the privacy text. Visits are stored per domain, so users must export them before a move and import them afterwards.
+
 ## Structure
 
 | Folder | Purpose |
@@ -43,3 +45,7 @@ Upload the contents of `dist/` to any web host; a subfolder works too. HTTPS is 
 - **Not shown:** Art auctions and permanent exhibitions, although Wikidata lists them as subclasses of exhibition.
 
 See [docs/data-check.md](docs/data-check.md) for what Wikidata covers.
+
+## License
+
+The code is under the [MIT License](LICENSE). Data from Wikidata is CC0; pictures from Wikimedia Commons keep their own licences.

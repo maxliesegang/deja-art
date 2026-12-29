@@ -179,6 +179,7 @@ export const en: Messages = {
     privacy: "Privacy",
     privacyText: [
       "Your visits stay on this device. There is no account and no tracking.",
+      "The app itself is hosted on GitHub Pages. GitHub sees your IP address when the app loads, but neither your visits nor your searches.",
       "The app loads exhibitions and works directly from Wikidata, and pictures from Wikimedia Commons. As with any page view, the Wikimedia Foundation sees your IP address and which pictures, exhibitions, people, museums, cities or search words are requested. When you were where is never sent.",
       "The search on the start page runs on your device only.",
       "“Near me” sends your location to Wikidata only rounded to about 10 km.",

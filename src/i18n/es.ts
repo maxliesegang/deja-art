@@ -175,6 +175,7 @@ export const es: Messages = {
     privacy: "Privacidad",
     privacyText: [
       "Tus visitas se quedan en este dispositivo. No hay cuenta ni seguimiento.",
+      "La aplicación está alojada en GitHub Pages. GitHub ve tu dirección IP al cargar la aplicación, pero no tus visitas ni tus búsquedas.",
       "La aplicación carga exposiciones y obras directamente de Wikidata, y las imágenes de Wikimedia Commons. Como en cualquier página web, la Wikimedia Foundation ve tu dirección IP y qué imágenes, exposiciones, personas, museos, ciudades o palabras se consultan. Nunca se transmite cuándo ni dónde estuviste.",
       "La búsqueda de la página de inicio funciona solo en tu dispositivo.",
       "«Cerca de mí» envía tu ubicación a Wikidata solo redondeada a unos 10 km.",
