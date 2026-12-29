@@ -43,7 +43,7 @@ test("find an exhibition and save today's visit with two taps", async ({ page })
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(savedVisit(page)).toBeVisible();
   const today = new Intl.DateTimeFormat("de", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(new Date());
-  await tab(page, "Verlauf");
+  await tab(page, "Besuche");
   await expect(page.getByRole("main").getByText(today)).toBeVisible();
 });
 
@@ -122,7 +122,7 @@ test("works seen on the same visit share one entry", async ({ page }) => {
 
 test("change and delete a visit", async ({ page }) => {
   await addVisit(page, "Q100", "2021");
-  await tab(page, "Verlauf");
+  await tab(page, "Besuche");
   await page.getByRole("button", { name: /Bearbeiten/ }).click();
   await page.getByRole("dialog").getByRole("textbox", { name: "Jahr" }).fill("2022");
   await page.getByRole("button", { name: "Speichern" }).click();
@@ -140,7 +140,7 @@ test("export, delete everything, import twice", async ({ page, isMobile }) => {
   await page.goto("./");
   await addVisit(page, "Q100", "2021");
   await addVisit(page, "Q101", "2019");
-  await tab(page, "Verlauf");
+  await tab(page, "Besuche");
   const before = await page.locator(".history").innerText();
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Besuche exportieren" }).click();
@@ -152,7 +152,7 @@ test("export, delete everything, import twice", async ({ page, isMobile }) => {
   await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
   await expect(page.getByText("Alle Daten gelöscht.")).toBeVisible();
 
-  await tab(page, "Verlauf");
+  await tab(page, "Besuche");
   const upload = async () => page.locator('input[type="file"]').setInputFiles({
     name: "visits.json", mimeType: "application/json", buffer: await readFile(file),
   });
@@ -179,7 +179,7 @@ test("works offline, even after a restart", async ({ page, context, browserName 
   await expect(page.getByRole("status").filter({ hasText: "Du bist offline" })).toBeVisible();
   await page.getByRole("link", { name: /Farbe im Test/ }).click();
   await expect(page.getByRole("heading", { name: "Erfasste Werke 2" })).toBeVisible();
-  await tab(page, "Verlauf");
+  await tab(page, "Besuche");
   await expect(page.getByRole("link", { name: "Farbe im Test" })).toBeVisible();
   await searchFor(page, "Blaues Quadrat");
   await expect(page.getByText("2021, Testmuseum")).toBeVisible();
@@ -223,7 +223,7 @@ test("a misspelt museum with extra words is still found", async ({ page }) => {
 
 test("a city is a search result and becomes a shortcut", async ({ page, wikidata }) => {
   await page.goto("#/exhibitions");
-  await expect(page.getByRole("button", { name: "In meiner Nähe" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "In meiner Nähe" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Zuletzt geöffnete Städte" })).toHaveCount(0);
   expect(wikidata.queries).toEqual([]);
 
@@ -315,13 +315,19 @@ test("artist without works still lists exhibitions", async ({ page }) => {
 test("nearby search sends only a rounded position", async ({ page, context, wikidata }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
-  await page.goto("#/exhibitions");
-  await page.getByRole("button", { name: "In meiner Nähe" }).click();
-  expect(wikidata.queries.some((query) => query.includes("wikibase:around"))).toBe(false);
-  await page.getByRole("button", { name: "Standort verwenden" }).click();
-  await page.getByRole("link", { name: /Testmuseum/ }).click();
-  await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
-  expect(wikidata.queries.filter((query) => query.includes("wikibase:around"))).toHaveLength(1);
+  await page.goto("#/");
+  await expect(page.getByText("nur auf etwa 10 km gerundet")).toBeVisible();
+  expect(wikidata.queries).toEqual([]);
+  await page.getByRole("link", { name: "In meiner Nähe" }).click();
+  const running = page.locator("section").filter({ has: page.getByRole("heading", { name: "Läuft gerade 1" }) });
+  await expect(running.getByRole("listitem")).toHaveCount(1);
+  await expect(running.getByRole("link", { name: /Farbe im Test/ })).toContainText("1,5 km");
+  await page.getByRole("link", { name: /^Testmuseum/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Testmuseum" })).toBeVisible();
+  // Results survive a look at a museum.
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(running).toBeVisible();
+  expect(wikidata.queries.filter((query) => query.includes("wikibase:around"))).toHaveLength(2);
   expect(wikidata.queries.join()).toContain("Point(8.4 49)");
   expect(wikidata.queries.join()).not.toMatch(/8\.38|49\.00/);
 });
@@ -335,13 +341,64 @@ for (const [code, language, title] of [
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page.locator("html")).toHaveAttribute("lang", code);
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of ["#/", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
+    for (const path of ["#/", "#/nearby", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
     }
   });
 }
+
+test("check in where you are, then look up what you have seen before", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
+  await addVisit(page, "Q101", "2019");
+  await tab(page, "Start");
+  await expect(page.getByRole("heading", { level: 1, name: "In welcher Ausstellung bist du?" })).toBeVisible();
+  await page.getByRole("link", { name: "In meiner Nähe" }).click();
+  await page.getByRole("link", { name: /Farbe im Test/ }).click();
+  await page.getByRole("button", { name: "Ich bin gerade hier" }).click();
+
+  await expect(page.getByText("Heute eingecheckt")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Farbe im Test" })).toBeFocused();
+  const known = page.locator("section").filter({ has: page.getByRole("heading", { name: "Kennst du vermutlich schon" }) });
+  await expect(known.getByRole("heading", { name: "Blaues Quadrat" })).toBeVisible();
+
+  await page.getByLabel("Name oder Titel vom Schild").fill("prüfer");
+  // Earlier visits answer the question, today's only confirms it.
+  await expect(page.locator(".groups").first().locator(":scope > li").first()).toContainText("2019, Zweites Haus");
+  await expect(page.locator(".groups").first().locator(":scope > li").last()).toContainText("Heute, Testmuseum");
+  await expect(page.getByLabel("Name oder Titel vom Schild")).toBeFocused();
+
+  await page.goto("#/exhibitions/Q100");
+  await expect(page.getByRole("button", { name: "Ich bin gerade hier" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Name oder Werk nachschlagen" }).click();
+  await page.getByLabel("Name oder Titel vom Schild").fill("");
+  await page.getByRole("button", { name: /Bearbeiten/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "In welcher Ausstellung bist du?" })).toBeVisible();
+});
+
+test("a check-in lasts for the day only", async ({ page }) => {
+  await page.goto("#/exhibitions/Q100");
+  await page.getByRole("button", { name: "Ich bin gerade hier" }).click();
+  await expect(page.getByText("Heute eingecheckt")).toBeVisible();
+  await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "In welcher Ausstellung bist du?" })).toBeVisible();
+  await tab(page, "Besuche");
+  await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
+});
+
+test("without a location, the search is offered instead", async ({ page, context }) => {
+  await context.clearPermissions();
+  await page.goto("#/");
+  await page.getByRole("link", { name: "In meiner Nähe" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("link", { name: "Ausstellung suchen" }).click();
+  await expect(page.getByLabel("Titel, Name, Museum oder Stadt")).toBeFocused();
+});
 
 test("usable with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit only tabs to links if the system setting is on");

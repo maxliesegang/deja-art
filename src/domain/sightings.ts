@@ -19,6 +19,13 @@ export function sortVisits(visits: Visit[]): Visit[] {
   );
 }
 
+/** The exhibition someone checked in to last today. Tomorrow it is an ordinary visit. */
+export function currentVisit(visits: Visit[], today: string): Visit | null {
+  return visits
+    .filter(({ date }) => date.value === today)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+}
+
 export interface SightingIndex {
   /** Visits in which a work was listed, newest first. */
   byWork: Map<Qid, Visit[]>;

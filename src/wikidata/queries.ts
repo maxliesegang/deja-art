@@ -195,14 +195,25 @@ SELECT ?item ?kind ?text WHERE {
   BIND("label" AS ?kind)
 }`;
 
-export const nearbyVenuesQuery = (center: Position, radiusKm: number) => `
-SELECT ?venue (SAMPLE(?point) AS ?location) (COUNT(DISTINCT ?ex) AS ?count) WHERE {
-  ${FIXED_ORDER}
-  SERVICE wikibase:around {
+const around = (center: Position, radiusKm: number) => `SERVICE wikibase:around {
     ?venue wdt:P625 ?point .
     bd:serviceParam wikibase:center "Point(${center.lon} ${center.lat})"^^geo:wktLiteral ;
       wikibase:radius "${radiusKm}" .
-  }
+  }`;
+
+/** Ends this year or later: an end known only by year counts as 1 January, so the device checks the exact dates. */
+export const recentlyNearby = (center: Position, radiusKm: number, year: number) => `{ SELECT DISTINCT ?ex WHERE {
+  ${FIXED_ORDER}
+  ${around(center, radiusKm)}
+  ?ex wdt:P276 ?venue ; wdt:P582 ?until .
+  FILTER(?until >= "${year}-01-01T00:00:00Z"^^xsd:dateTime)
+  ${IS_EXHIBITION}
+} }`;
+
+export const nearbyVenuesQuery = (center: Position, radiusKm: number) => `
+SELECT ?venue (SAMPLE(?point) AS ?location) (COUNT(DISTINCT ?ex) AS ?count) WHERE {
+  ${FIXED_ORDER}
+  ${around(center, radiusKm)}
   ?ex wdt:P276 ?venue .
   ${IS_EXHIBITION}
 } GROUP BY ?venue`;

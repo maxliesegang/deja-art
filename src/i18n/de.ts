@@ -4,7 +4,7 @@ const n = (count: number, one: string, many: string) => `${count} ${count === 1 
 
 export const de = {
   languageName: "Deutsch",
-  nav: { label: "Hauptmenü", search: "Suche", exhibitions: "Ausstellungen", history: "Verlauf", more: "Mehr" },
+  nav: { label: "Hauptmenü", home: "Start", visits: "Besuche", more: "Mehr" },
   common: {
     cancel: "Abbrechen",
     save: "Speichern",
@@ -21,7 +21,8 @@ export const de = {
     century: (century: number) => `${century}. Jahrhundert`,
     from: (date: string) => `ab ${date}`,
     until: (date: string) => `bis ${date}`,
-    offline: "Du bist offline. Suche, Verlauf und bereits geladene Ausstellungen funktionieren.",
+    today: "Heute",
+    offline: "Du bist offline. Deine Besuche und bereits geladene Ausstellungen kannst du weiter durchsuchen.",
   },
   errors: {
     offline: "Du bist offline. Neue Daten gibt es, sobald du wieder Netz hast.",
@@ -33,6 +34,16 @@ export const de = {
   unexpectedError: "Das hat nicht geklappt. Versuch es noch mal.",
   retryIn: (seconds: number) => `Versuch es in etwa ${n(seconds, "Sekunde", "Sekunden")} noch mal.`,
   savedDataStays: "Gespeicherte Daten bleiben erhalten.",
+  home: {
+    where: "In welcher Ausstellung bist du?",
+    byName: "Suchen",
+    seen: "Schon mal gesehen?",
+    seenText: "Sag oben, wo du bist, oder trag frühere Besuche nach. Danach findest du hier heraus, wo dir ein Name oder Werk schon begegnet ist.",
+    checkedIn: "Heute eingecheckt",
+    open: "Zur Ausstellung",
+    other: "Andere Ausstellung",
+    lookUp: "Name oder Werk nachschlagen",
+  },
   search: {
     placeholder: "Name oder Titel vom Schild",
     probablySeen: "Vermutlich gesehen:",
@@ -44,8 +55,6 @@ export const de = {
     notFound: "In deinen Besuchen nicht gefunden. Vielleicht fehlt das Werk noch in Wikidata.",
     summary: (works: number, creators: number) =>
       `${n(works, "Werk", "Werke")} und ${n(creators, "Name", "Namen")} gefunden`,
-    noVisits: "Noch keine Besuche",
-    noVisitsText: "Such eine Ausstellung, in der du warst, und tippe auf „War ich“. Danach findest du hier ihre erfassten Werke wieder.",
     findExhibition: "Ausstellung suchen",
     ready: (count: number) => `Durchsucht ${n(count, "besuchte Ausstellung", "besuchte Ausstellungen")}.`,
     pending: (count: number) =>
@@ -54,7 +63,8 @@ export const de = {
         : `Für ${count} besuchte Ausstellungen sind die Werke noch nicht geladen.`,
   },
   exhibitions: {
-    title: "Ausstellungen",
+    title: "Ausstellung finden",
+    list: "Ausstellungen",
     field: "Titel, Name, Museum oder Stadt",
     search: "Suchen",
     searching: "Wikidata wird durchsucht …",
@@ -82,6 +92,8 @@ export const de = {
   nearby: {
     title: "In meiner Nähe",
     explain: "Dafür braucht die App einmal deinen Standort. An Wikidata geht er nur auf etwa 10 km gerundet. Die genaue Entfernung berechnet dein Gerät, gespeichert wird der Standort nicht.",
+    note: "Dein Standort geht nur auf etwa 10 km gerundet an Wikidata.",
+    noneRunning: "Laufende Ausstellungen sind hier nicht erfasst. Vielleicht wirst du direkt beim Museum fündig.",
     use: "Standort verwenden",
     locating: "Museen in der Nähe werden gesucht. Das kann etwas dauern.",
     denied: "Der Standort ist nicht freigegeben. Du kannst das in den Einstellungen deines Browsers ändern oder stattdessen nach einer Stadt suchen.",
@@ -94,6 +106,7 @@ export const de = {
   exhibition: {
     back: "Zurück",
     website: "Website der Ausstellung",
+    here: "Ich bin gerade hier",
     wasThere: "War ich",
     again: "War noch mal dort",
     youWereHere: "Dein Besuch",
@@ -142,11 +155,12 @@ export const de = {
     chooseVenue: "Bitte wähle aus, wo du warst.",
   },
   history: {
-    title: "Verlauf",
+    title: "Besuche",
+    add: "Besuch nachtragen",
     empty: "Hier erscheinen deine Besuche.",
     edit: "Bearbeiten",
     deleteTitle: "Besuch löschen?",
-    deleteText: (title: string) => `„${title}“ wird aus deinem Verlauf entfernt.`,
+    deleteText: (title: string) => `„${title}“ wird aus deinen Besuchen entfernt.`,
     backup: "Sichern und übertragen",
     backupText: "Deine Besuche liegen nur auf diesem Gerät. Mit einer Exportdatei kannst du sie sichern oder auf ein anderes Gerät übertragen.",
     export: "Besuche exportieren",

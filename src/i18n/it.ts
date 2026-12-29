@@ -4,7 +4,7 @@ const n = (count: number, one: string, many: string) => `${count} ${count === 1 
 
 export const it: Messages = {
   languageName: "Italiano",
-  nav: { label: "Menu principale", search: "Cerca", exhibitions: "Mostre", history: "Cronologia", more: "Altro" },
+  nav: { label: "Menu principale", home: "Inizio", visits: "Visite", more: "Altro" },
   common: {
     cancel: "Annulla",
     save: "Salva",
@@ -21,7 +21,8 @@ export const it: Messages = {
     century: (century) => `${century}º secolo`,
     from: (date) => `dal: ${date}`,
     until: (date) => `fino al: ${date}`,
-    offline: "Sei offline. Ricerca, cronologia e mostre già caricate funzionano.",
+    today: "Oggi",
+    offline: "Sei offline. Puoi ancora cercare nelle tue visite e nelle mostre già caricate.",
   },
   errors: {
     offline: "Sei offline. I nuovi dati arriveranno quando tornerai in rete.",
@@ -33,6 +34,16 @@ export const it: Messages = {
   unexpectedError: "Non ha funzionato. Riprova.",
   retryIn: (seconds) => `Riprova tra circa ${n(seconds, "secondo", "secondi")}.`,
   savedDataStays: "I dati salvati restano disponibili.",
+  home: {
+    where: "In quale mostra sei?",
+    byName: "Cerca",
+    seen: "Già visto?",
+    seenText: "Indica qui sopra dove sei o aggiungi visite passate. Poi potrai scoprire qui dove hai già incontrato un nome o un’opera.",
+    checkedIn: "Visita di oggi",
+    open: "Vai alla mostra",
+    other: "Un’altra mostra",
+    lookUp: "Cerca un nome o un’opera",
+  },
   search: {
     placeholder: "Nome o titolo sulla targhetta",
     probablySeen: "Probabilmente visto:",
@@ -43,8 +54,6 @@ export const it: Messages = {
     partial: "Quest’opera non è registrata nelle tue visite. Ma hai già incontrato questo nome:",
     notFound: "Non trovato nelle tue visite. Forse l’opera manca ancora in Wikidata.",
     summary: (works, creators) => `Risultato: ${n(works, "opera", "opere")} e ${n(creators, "nome", "nomi")}`,
-    noVisits: "Ancora nessuna visita",
-    noVisitsText: "Cerca una mostra che hai visto e tocca «Ci sono stato/a». Poi ritroverai qui le sue opere registrate.",
     findExhibition: "Cerca una mostra",
     ready: (count) => `Cerca in ${n(count, "mostra visitata", "mostre visitate")}.`,
     pending: (count) =>
@@ -53,7 +62,8 @@ export const it: Messages = {
         : `Le opere di ${count} mostre visitate non sono ancora caricate.`,
   },
   exhibitions: {
-    title: "Mostre",
+    title: "Trova una mostra",
+    list: "Mostre",
     field: "Titolo, nome, museo o città",
     search: "Cerca",
     searching: "Ricerca in Wikidata…",
@@ -81,6 +91,8 @@ export const it: Messages = {
   nearby: {
     title: "Vicino a me",
     explain: "Per questo l’app ha bisogno una volta della tua posizione. Wikidata la riceve solo arrotondata a circa 10 km. Il dispositivo calcola la distanza esatta e la posizione non viene salvata.",
+    note: "Wikidata riceve la tua posizione solo arrotondata a circa 10 km.",
+    noneRunning: "Qui non sono registrate mostre in corso. Forse trovi la tua nella pagina del museo.",
     use: "Usa la mia posizione",
     locating: "Ricerca dei musei nelle vicinanze. Può richiedere un momento.",
     denied: "L’accesso alla posizione è bloccato. Puoi modificarlo nelle impostazioni del browser oppure cercare una città.",
@@ -93,6 +105,7 @@ export const it: Messages = {
   exhibition: {
     back: "Indietro",
     website: "Sito della mostra",
+    here: "Sono qui adesso",
     wasThere: "Ci sono stato/a",
     again: "Ci sono tornato/a",
     youWereHere: "La tua visita",
@@ -141,11 +154,12 @@ export const it: Messages = {
     chooseVenue: "Scegli dove sei stato/a.",
   },
   history: {
-    title: "Cronologia",
+    title: "Visite",
+    add: "Aggiungi una visita passata",
     empty: "Qui appariranno le tue visite.",
     edit: "Modifica",
     deleteTitle: "Eliminare la visita?",
-    deleteText: (title) => `«${title}» verrà rimossa dalla cronologia.`,
+    deleteText: (title) => `«${title}» verrà rimossa dalle tue visite.`,
     backup: "Salva e trasferisci",
     backupText: "Le tue visite sono solo su questo dispositivo. Con un file di esportazione puoi salvarle o trasferirle su un altro dispositivo.",
     export: "Esporta le visite",

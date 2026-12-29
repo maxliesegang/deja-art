@@ -98,12 +98,22 @@ main { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 24px); }
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -12px 0 4px; padding: 0 12px 0 0;
   border: 0; background: none; font-weight: 600; cursor: pointer;
 }
-.hero h1 { font-size: clamp(2.8rem, 15.5vw, 5.6rem); line-height: .9; margin-block: clamp(20px, 7vh, 64px) 8px; }
 .app-name { font-weight: 700; }
+.checked-in { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-block: -10px; }
+.checked-in .icon-button { margin-inline-end: -12px; }
+/* Two ways on, side by side if the words fit */
+.choice { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; margin-top: 10px; }
+.choice .button { flex: 1 1 auto; min-height: 54px; }
+/* Checked in: the search below has to be in view, even on small phones. */
+.here { padding-bottom: 18px; }
+.here h1 { font-size: clamp(1.7rem, 7.5vw, 2.6rem); line-height: 1.05; }
+.here .lead { font-size: 1rem; }
+.here .choice { margin-top: 4px; }
+.here .choice .button { flex: 1 1 0; min-height: 48px; padding: 6px 10px; font-size: .95rem; text-align: center; }
+.note { font-size: .95rem; color: var(--muted); }
 /* While searching, results matter more than the headline, especially above a keyboard. */
-.hero.compact .app-name { display: none; }
-.hero.compact h1 { font-size: 1.55rem; line-height: 1.12; margin-block: 0; }
-.hero.compact .search { margin-top: 0; }
+.head.compact { padding-bottom: 18px; }
+.head.compact h1 { font-size: 1.55rem; line-height: 1.12; }
 
 /* Stickers */
 .sticker {
@@ -142,7 +152,7 @@ main { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 24px); }
 .actions.end { justify-content: flex-end; }
 .action-bar {
   position: sticky; bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 2px); z-index: 4;
-  padding-block: 10px; background: var(--wall); border-top: 1px solid var(--hair);
+  padding-block: 10px; background: var(--wall); border-top: 1px solid var(--hair); display: grid; gap: 8px;
 }
 .action-bar .button { min-height: 54px; font-size: 1.12rem; }
 

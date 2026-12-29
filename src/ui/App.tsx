@@ -1,6 +1,4 @@
-import {
-  ClockCounterClockwiseIcon, DotsThreeCircleIcon, FrameCornersIcon, MagnifyingGlassIcon,
-} from "@phosphor-icons/react";
+import { DotsThreeCircleIcon, HouseIcon, TicketIcon } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { I18nProvider } from "react-aria-components";
 import { APP_NAME } from "../config";
@@ -12,24 +10,23 @@ import { AppContext } from "./context";
 import { ExhibitionPage } from "./ExhibitionPage";
 import { ExhibitionsPage } from "./ExhibitionsPage";
 import { HistoryPage } from "./HistoryPage";
+import { HomePage } from "./HomePage";
 import { useLive, useOnline } from "./hooks";
 import { MorePage } from "./MorePage";
+import { useNearby } from "./nearby";
+import { NearbyPage } from "./NearbyPage";
 import { PlacePage } from "./PlacePage";
-import { parseRoute, paths, useHash } from "./router";
-import { SearchPage } from "./SearchPage";
+import { parseRoute, paths, takeFollowed, useHash } from "./router";
 import { useSettings } from "./settings";
 
 /** Scroll position per page, restored on "back" but not when following a link. */
 const scrollPositions = new Map<string, number>();
-let followedLink = false;
-addEventListener("click", (event) => {
-  if (event.target instanceof Element && event.target.closest('a[href^="#"]')) followedLink = true;
-}, true);
 
 export function App() {
   const [settings, update] = useSettings();
   const library = useLive(loadLibrary, "library");
   const online = useOnline();
+  const nearby = useNearby();
   const hash = useHash();
   const route = parseRoute(hash);
   const t = messages[settings.lang];
@@ -53,34 +50,36 @@ export function App() {
   useLayoutEffect(() => {
     if (previous.current === hash) return;
     previous.current = hash;
-    const position = followedLink ? 0 : (scrollPositions.get(hash) ?? 0);
-    followedLink = false;
+    const followed = takeFollowed();
+    const position = followed ? 0 : (scrollPositions.get(hash) ?? 0);
     // Screen readers continue at the new page's heading.
     main.current?.querySelector<HTMLElement>(":scope > :not([hidden]) h1")?.focus({ preventScroll: true });
+    if (followed?.focus === "search") {
+      main.current?.querySelector<HTMLElement>(":scope > :not([hidden]) .search input")?.focus({ preventScroll: true });
+    }
     scrollTo(0, position);
   }, [hash]);
 
   const tabs = [
-    { page: "search", href: paths.search, label: t.nav.search, Icon: MagnifyingGlassIcon },
-    { page: "exhibitions", href: paths.exhibitions, label: t.nav.exhibitions, Icon: FrameCornersIcon },
-    { page: "history", href: paths.history, label: t.nav.history, Icon: ClockCounterClockwiseIcon },
+    { page: "home", href: paths.home, label: t.nav.home, Icon: HouseIcon },
+    { page: "history", href: paths.history, label: t.nav.visits, Icon: TicketIcon },
     { page: "more", href: paths.more, label: t.nav.more, Icon: DotsThreeCircleIcon },
   ];
-  const activeTab = ["exhibition", "place", "artist"].includes(route.page) ? "exhibitions" : route.page;
+  const activeTab = route.page === "history" || route.page === "more" ? route.page : "home";
   const activeLabel = tabs.find(({ page }) => page === activeTab)?.label;
   useEffect(() => {
     document.title = `${activeLabel} · ${APP_NAME}`;
   }, [activeLabel]);
 
-  // On phones the bar above the page takes the colour of the page's head.
+  // On phones the bar above the page takes the colour of the page's head, which also changes with a visit.
   useEffect(() => {
     const head = [...document.querySelectorAll<HTMLElement>(".head")].find((item) => item.offsetParent);
     if (head) document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = getComputedStyle(head).backgroundColor;
-  }, [hash]);
+  });
 
   return (
     <I18nProvider locale={settings.lang}>
-      <AppContext value={{ settings, update, library, online }}>
+      <AppContext value={{ settings, update, library, online, nearby }}>
         <nav className="tabs" aria-label={t.nav.label}>
           {tabs.map(({ page, href, label, Icon }) => (
             <a key={page} href={href} aria-current={activeTab === page ? "page" : undefined}>
@@ -92,8 +91,9 @@ export function App() {
         {!online && <p className="offline" role="status">{t.common.offline}</p>}
         <main ref={main}>
           {/* These two stay mounted, so input and results survive a look at an exhibition. */}
-          <div hidden={route.page !== "search"}><SearchPage /></div>
+          <div hidden={route.page !== "home"}><HomePage /></div>
           <div hidden={route.page !== "exhibitions"}><ExhibitionsPage /></div>
+          {route.page === "nearby" && <div><NearbyPage /></div>}
           {route.page === "exhibition" && <div key={route.id}><ExhibitionPage id={route.id} /></div>}
           {route.page === "place" && (
             <div key={route.kind + route.id}><PlacePage kind={route.kind} id={route.id} /></div>

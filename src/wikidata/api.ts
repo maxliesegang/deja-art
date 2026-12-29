@@ -1,3 +1,5 @@
+import { phaseOf } from "../domain/exhibitions";
+import { todayIso } from "../domain/fuzzyDate";
 import { COARSENING_ERROR_KM, coarsen, distanceKm, type Position } from "../domain/geo";
 import { similarity, splitQuery, type QueryParts } from "../domain/query";
 import { tokenize } from "../domain/text";
@@ -182,22 +184,48 @@ export interface NearbyVenue extends Named {
   exhibitionCount: number;
 }
 
-/** Sends only the coarsened position; the exact distance is computed on the device. */
-export async function fetchNearbyVenues(position: Position, radiusKm: number): Promise<NearbyVenue[]> {
-  const rows = await sparql(q.nearbyVenuesQuery(coarsen(position), radiusKm + COARSENING_ERROR_KM));
+export interface NearbyExhibition extends ExhibitionBase {
+  distanceKm: number;
+}
+
+export interface NearbyResults {
+  running: NearbyExhibition[];
+  venues: NearbyVenue[];
+}
+
+/**
+ * Sends only the coarsened position; the exact distance is computed on the device.
+ * Names are requested before filtering by distance, because the choice itself would give the position away.
+ */
+export async function fetchNearby(position: Position, radiusKm: number, today = todayIso()): Promise<NearbyResults> {
+  const center = coarsen(position);
+  const reach = radiusKm + COARSENING_ERROR_KM;
+  const [rows, recent] = await Promise.all([
+    sparql(q.nearbyVenuesQuery(center, reach)),
+    // The museums alone are still useful, and lead to the same exhibitions.
+    fetchBases(q.recentlyNearby(center, reach, Number(today.slice(0, 4)))).catch(() => []),
+  ]);
   const found = rows.flatMap((row) => {
     const id = qidOf(row, "venue");
     const location = parsePoint(row.location?.value);
-    if (!id || !location) return [];
-    const distance = distanceKm(position, location);
-    return distance <= radiusKm
-      ? [{ id, distanceKm: distance, exhibitionCount: Number(row.count?.value ?? 0) }]
+    return id && location
+      ? [{ id, distanceKm: distanceKm(position, location), exhibitionCount: Number(row.count?.value ?? 0) }]
       : [];
   });
   const names = await fetchNames(found.map(({ id }) => id));
-  return found
+  const venues = found
+    .filter((venue) => venue.distanceKm <= radiusKm)
     .map((venue) => ({ ...venue, labels: names(venue.id).labels }))
     .sort((a, b) => a.distanceKm - b.distanceKm);
+  const running = recent
+    .filter((exhibition) => phaseOf(exhibition, today) === "running")
+    .flatMap((exhibition) => {
+      // Sorted, so the first one is the nearest stop of a touring exhibition.
+      const nearest = venues.find(({ id }) => exhibition.venues.some((venue) => venue.id === id));
+      return nearest ? [{ ...exhibition, distanceKm: nearest.distanceKm }] : [];
+    })
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+  return { running, venues };
 }
 
 export interface Details {

@@ -1,4 +1,4 @@
-import { DownloadSimpleIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button, FileTrigger } from "react-aria-components";
 import { createBackup, parseBackup } from "../domain/backup";
@@ -39,13 +39,16 @@ export function HistoryPage() {
 
   return (
     <>
-      <PageHead tone="brand" title={t.history.title} />
+      <PageHead tone="brand" title={t.history.title}>
+        <a className="button" href={paths.exhibitions} data-focus="search">
+          <PlusIcon size={20} weight="bold" aria-hidden="true" /> {t.history.add}
+        </a>
+      </PageHead>
       <div className="content">
         {!library && <Loading />}
         {library && visits.length === 0 && (
           <EmptyState>
             <p>{t.history.empty}</p>
-            <a className="button primary" href={paths.exhibitions}>{t.search.findExhibition}</a>
           </EmptyState>
         )}
         {visits.length > 0 && (

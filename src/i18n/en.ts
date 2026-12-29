@@ -8,7 +8,7 @@ const ordinal = (x: number) => {
 
 export const en: Messages = {
   languageName: "English",
-  nav: { label: "Main menu", search: "Search", exhibitions: "Exhibitions", history: "History", more: "More" },
+  nav: { label: "Main menu", home: "Home", visits: "Visits", more: "More" },
   common: {
     cancel: "Cancel",
     save: "Save",
@@ -25,7 +25,8 @@ export const en: Messages = {
     century: (century) => `${ordinal(century)} century`,
     from: (date) => `from ${date}`,
     until: (date) => `until ${date}`,
-    offline: "You are offline. Search, history and exhibitions you have already loaded still work.",
+    today: "Today",
+    offline: "You are offline. You can still search your visits and exhibitions you have already loaded.",
   },
   errors: {
     offline: "You are offline. New data will load once you are back online.",
@@ -37,6 +38,16 @@ export const en: Messages = {
   unexpectedError: "That didn't work. Please try again.",
   retryIn: (seconds) => `Try again in about ${n(seconds, "second", "seconds")}.`,
   savedDataStays: "Your saved data is still here.",
+  home: {
+    where: "Which exhibition are you in?",
+    byName: "Search",
+    seen: "Seen it before?",
+    seenText: "Say above where you are, or add earlier visits. Then you can find out here where you have come across a name or work before.",
+    checkedIn: "Checked in today",
+    open: "View exhibition",
+    other: "Another exhibition",
+    lookUp: "Look up a name or work",
+  },
   search: {
     placeholder: "Name or title from the label",
     probablySeen: "Probably seen:",
@@ -47,8 +58,6 @@ export const en: Messages = {
     partial: "This work is not recorded for your visits. But you have come across this name:",
     notFound: "Not found in your visits. The work may still be missing from Wikidata.",
     summary: (works, creators) => `Found ${n(works, "work", "works")} and ${n(creators, "name", "names")}`,
-    noVisits: "No visits yet",
-    noVisitsText: "Find an exhibition you have been to and tap “I was there”. Its recorded works will then turn up here.",
     findExhibition: "Find an exhibition",
     ready: (count) => `Searches ${n(count, "exhibition", "exhibitions")} you have visited.`,
     pending: (count) =>
@@ -57,7 +66,8 @@ export const en: Messages = {
         : `The works of ${count} visited exhibitions have not been loaded yet.`,
   },
   exhibitions: {
-    title: "Exhibitions",
+    title: "Find an exhibition",
+    list: "Exhibitions",
     field: "Title, name, museum or city",
     search: "Search",
     searching: "Searching Wikidata…",
@@ -85,6 +95,8 @@ export const en: Messages = {
   nearby: {
     title: "Near me",
     explain: "The app needs your location once for this. Wikidata only receives it rounded to about 10 km. Your device works out the exact distance, and the location is not stored.",
+    note: "Wikidata only receives your location rounded to about 10 km.",
+    noneRunning: "No current exhibitions are recorded here. You may find yours under the museum.",
     use: "Use my location",
     locating: "Looking for museums nearby. This can take a moment.",
     denied: "Location access is blocked. You can change this in your browser settings or search for a city instead.",
@@ -97,6 +109,7 @@ export const en: Messages = {
   exhibition: {
     back: "Back",
     website: "Exhibition website",
+    here: "I'm here now",
     wasThere: "I was there",
     again: "I went again",
     youWereHere: "Your visit",
@@ -145,11 +158,12 @@ export const en: Messages = {
     chooseVenue: "Please choose where you were.",
   },
   history: {
-    title: "History",
+    title: "Visits",
+    add: "Add a past visit",
     empty: "Your visits will appear here.",
     edit: "Edit",
     deleteTitle: "Delete visit?",
-    deleteText: (title) => `“${title}” will be removed from your history.`,
+    deleteText: (title) => `“${title}” will be removed from your visits.`,
     backup: "Back up and transfer",
     backupText: "Your visits are stored on this device only. An export file lets you back them up or move them to another device.",
     export: "Export visits",

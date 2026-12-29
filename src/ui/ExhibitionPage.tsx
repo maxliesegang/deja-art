@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { usefulDescription } from "../domain/description";
-import { findOverlap } from "../domain/overlap";
+import { mayBeOpen } from "../domain/exhibitions";
 import { sortVisits } from "../domain/sightings";
 import type { Qid, Visit } from "../domain/types";
 import { needsDetails, refreshExhibition, refreshThumbnails, type RefreshResult } from "../services/sync";
@@ -12,14 +12,16 @@ import {
   stickerColor, WorkItem,
 } from "./components";
 import { useApp } from "./context";
-import { SeenGroups } from "./Encounters";
-import { useLive, useTask } from "./hooks";
-import { paths } from "./router";
+import { KnownHere } from "./Encounters";
+import { useLive, useTask, useToday } from "./hooks";
+import { navigate, paths } from "./router";
 import { EditVisit, VisitDialog } from "./VisitDialog";
 
 export function ExhibitionPage({ id }: { id: Qid }) {
   const { t, lang, format, library, online } = useApp();
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialog, setDialog] = useState<"visit" | "check-in" | null>(null);
+  const [checkingIn, setCheckingIn] = useState(false);
+  const today = useToday();
   const [editing, setEditing] = useState<Visit | null>(null);
   const [saved, setSaved] = useState(false);
   const ownVisits = useRef<HTMLElement>(null);
@@ -57,10 +59,6 @@ export function ExhibitionPage({ id }: { id: Qid }) {
     if (files.length > 0 && online) refreshThumbnails(files).catch(() => undefined);
   }, [files.join("|"), data?.exhibition.detailsFetchedAt, online]);
 
-  const overlap = useMemo(
-    () => (data && library ? findOverlap(data.exhibition, library) : null),
-    [data, library],
-  );
   const visits = sortVisits(library?.visits.filter((visit) => visit.exhibitionId === id) ?? []);
   // The button that opened the dialog is gone after the first visit, so the focus moves to the result.
   useEffect(() => {
@@ -78,7 +76,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
   if (!data) {
     return (
       <>
-        <PageHead back tone={stickerColor(id)} title={problem ? t.nav.exhibitions : undefined} />
+        <PageHead back tone={stickerColor(id)} title={problem ? t.exhibitions.list : undefined} />
         <div className="content">{problem ?? <Loading />}</div>
       </>
     );
@@ -92,7 +90,16 @@ export function ExhibitionPage({ id }: { id: Qid }) {
     { label: t.exhibition.subjects, items: extra?.subjects ?? [] },
     { label: t.exhibition.curators, items: extra?.curators ?? [] },
   ].filter(({ items }) => items.length > 0);
-  const known = overlap ? [...overlap.works, ...overlap.creators] : [];
+  const isHere = visits.some((visit) => visit.date.value === today);
+  const canBeHere = !isHere && mayBeOpen(exhibition, today);
+  /** One tap, then straight to looking up works. Only a touring exhibition needs to know where. */
+  const checkIn = () => {
+    if (exhibition.venues.length > 1) return setDialog("check-in");
+    setCheckingIn(true);
+    void addVisit(exhibition, { date: { value: today, precision: "day" }, venueId: exhibition.venues[0]?.id ?? null }, lang)
+      .then(() => navigate(paths.home))
+      .finally(() => setCheckingIn(false));
+  };
 
   return (
     <>
@@ -125,7 +132,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
                 );
               })}
             </ul>
-            <Button className="button small" onPress={() => setDialogOpen(true)}>{t.exhibition.again}</Button>
+            <Button className="button small" onPress={() => setDialog("visit")}>{t.exhibition.again}</Button>
           </section>
         )}
 
@@ -145,23 +152,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
         {!loaded && !problem && <Loading />}
         {!loaded && problem && !missing && <p>{t.exhibition.notLoaded}</p>}
 
-        {loaded && overlap && library && library.visits.some((visit) => visit.exhibitionId !== id) && (
-          <section>
-            <SectionTitle count={overlap.works.length}>{t.exhibition.known}</SectionTitle>
-            {known.length === 0 ? <p>{t.exhibition.knownNone}</p> : (
-              <SeenGroups items={known}>
-                {(item) => "work" in item ? (
-                  <WorkItem
-                    key={item.work.id} work={item.work} creators={creators}
-                    picture={item.work.imageFile ? pictures.get(item.work.imageFile) : null}
-                  />
-                ) : (
-                  <li key={item.creator.id}><h3><ArtistRow artist={item.creator} /></h3></li>
-                )}
-              </SeenGroups>
-            )}
-          </section>
-        )}
+        {loaded && <KnownHere exhibition={exhibition} pictures={pictures} />}
 
         {loaded && (
           <section>
@@ -205,18 +196,27 @@ export function ExhibitionPage({ id }: { id: Qid }) {
         <SourceFoot id={id} updatedAt={exhibition.detailsFetchedAt} running={task.state === "running"} onReload={refresh} />
       </div>
 
-      {library && visits.length === 0 && (
+      {library && (isHere || canBeHere || visits.length === 0) && (
         <div className="action-bar">
-          <Button className="button primary wide" onPress={() => setDialogOpen(true)}>{t.exhibition.wasThere}</Button>
+          {isHere && <a className="button primary wide" href={paths.home}>{t.home.lookUp}</a>}
+          {canBeHere && (
+            <Button className="button primary wide" isDisabled={checkingIn} onPress={checkIn}>{t.exhibition.here}</Button>
+          )}
+          {visits.length === 0 && (
+            <Button className={`button wide ${canBeHere ? "quiet" : "primary"}`} onPress={() => setDialog("visit")}>
+              {t.exhibition.wasThere}
+            </Button>
+          )}
         </div>
       )}
       {editing && <EditVisit visit={editing} onClose={() => setEditing(null)} />}
-      {dialogOpen && (
+      {dialog && (
         <VisitDialog
           exhibition={exhibition}
-          onClose={() => setDialogOpen(false)}
+          onClose={() => setDialog(null)}
           onSave={(input) => {
             void addVisit(exhibition, input, lang).then(() => {
+              if (dialog === "check-in" && input.date.value === today) return navigate(paths.home);
               setSaved(true);
               // The new sticker appears at the top.
               scrollTo({ top: 0 });

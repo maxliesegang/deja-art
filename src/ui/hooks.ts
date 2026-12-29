@@ -1,5 +1,6 @@
 import { liveQuery } from "dexie";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { todayIso } from "../domain/fuzzyDate";
 
 /** Undefined while loading; re-runs whenever the queried tables change. */
 export function useLive<T>(query: () => Promise<T>, key: string): T | undefined {
@@ -26,6 +27,13 @@ const subscribeOnline = (notify: () => void) => {
   };
 };
 export const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.onLine);
+
+const subscribeVisible = (notify: () => void) => {
+  document.addEventListener("visibilitychange", notify);
+  return () => document.removeEventListener("visibilitychange", notify);
+};
+/** Stays right if the app is reopened the next morning without having been closed. */
+export const useToday = () => useSyncExternalStore(subscribeVisible, () => todayIso());
 
 export type Task<T> =
   | { state: "idle" }

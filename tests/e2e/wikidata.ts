@@ -44,6 +44,7 @@ function answer(query: string): object[] {
   }
   if (query.includes("wdt:P10661 wd:Q400 ")) return exhibitionRows(["Q100", "Q101"]);
   if (query.includes("wdt:P10661 wd:Q401 ")) return exhibitionRows(["Q100"]);
+  if (query.includes("wikibase:around") && query.includes("?until")) return exhibitionRows(["Q100", "Q103"]);
   if (query.includes("wikibase:around")) {
     return [{ venue: uri("Q200"), location: lit("Point(8.4 49.01)"), count: lit("3") }];
   }

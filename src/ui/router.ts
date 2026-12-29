@@ -4,8 +4,9 @@ import type { PlaceKind, Qid } from "../domain/types";
 
 /** Hash routes, so reloading a subpage works on any plain web host. */
 export type Route =
-  | { page: "search" }
+  | { page: "home" }
   | { page: "exhibitions" }
+  | { page: "nearby" }
   | { page: "exhibition"; id: Qid }
   | { page: "place"; kind: PlaceKind; id: Qid }
   | { page: "artist"; id: Qid }
@@ -13,8 +14,9 @@ export type Route =
   | { page: "more" };
 
 export const paths = {
-  search: "#/",
+  home: "#/",
   exhibitions: "#/exhibitions",
+  nearby: "#/nearby",
   exhibition: (id: Qid) => `#/exhibitions/${id}`,
   place: (kind: PlaceKind, id: Qid) => `#/${kind === "city" ? "cities" : "museums"}/${id}`,
   artist: (id: Qid) => `#/artists/${id}`,
@@ -35,8 +37,8 @@ export function parseRoute(hash: string): Route {
       ? { page: "place", kind: first === "cities" ? "city" : "museum", id: second }
       : { page: "exhibitions" };
   }
-  if (first === "history" || first === "more") return { page: first };
-  return { page: "search" };
+  if (first === "nearby" || first === "history" || first === "more") return { page: first };
+  return { page: "home" };
 }
 
 const subscribe = (notify: () => void) => {
@@ -45,3 +47,21 @@ const subscribe = (notify: () => void) => {
 };
 
 export const useHash = () => useSyncExternalStore(subscribe, () => location.hash);
+
+/** What led to the current page; null for "back" and "forward". */
+let followed: { focus?: string } | null = null;
+addEventListener("click", (event) => {
+  const link = event.target instanceof Element && event.target.closest<HTMLElement>('a[href^="#"]');
+  if (link) followed = { focus: link.dataset.focus };
+}, true);
+
+export function navigate(href: string) {
+  followed = {};
+  location.hash = href;
+}
+
+export function takeFollowed() {
+  const result = followed;
+  followed = null;
+  return result;
+}

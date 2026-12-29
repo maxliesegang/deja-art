@@ -15,6 +15,14 @@ export function phaseOf(exhibition: ExhibitionBase, today: string): Phase {
   return start ? "past" : "undated";
 }
 
+/** Whether someone could be standing in it now. Many current exhibitions have no recorded end. */
+export function mayBeOpen(exhibition: ExhibitionBase, today: string): boolean {
+  if (phaseOf(exhibition, today) === "running") return true;
+  const start = dateRange(exhibition.start);
+  const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+  return exhibition.end.value === null && start !== null && start.first <= today && start.last >= yearAgo;
+}
+
 const ORDER: Phase[] = ["running", "upcoming", "past", "undated"];
 
 /** Running first, then upcoming, then past by date, undated last. */

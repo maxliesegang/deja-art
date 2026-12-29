@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchDetails, searchEverything } from "../../src/wikidata/api";
+import { fetchDetails, fetchNearby, searchEverything } from "../../src/wikidata/api";
 import { parseRetryAfter, resetRateLimit, sparql, type Row } from "../../src/wikidata/client";
 import { parseExhibitions, parseInfo, parseLabels, parsePoint, parseWorks } from "../../src/wikidata/parse";
 import { matchingText, sanitizeSearch } from "../../src/wikidata/queries";
@@ -191,5 +191,43 @@ describe("client", () => {
     expect(details.exhibitions[0]).toMatchObject({
       id: "Q2", labels: { nl: "Tentoonstelling" }, workIds: ["Q20"], creatorIds: ["Q30", "Q31"],
     });
+  });
+});
+
+describe("nearby", () => {
+  const position = { lat: 49.0012, lon: 8.3835 };
+  const nearbyReply = (recent: () => Response) => vi.fn(async (_: unknown, init?: RequestInit) => {
+    const query = new URLSearchParams(String(init?.body ?? "")).get("query") ?? new URL(String(_)).searchParams.get("query") ?? "";
+    if (query.includes("?until")) return recent();
+    if (query.includes("wikibase:around")) {
+      return reply([
+        { venue: uri("Q8"), location: lit("Point(8.45 49.0)"), count: lit("1") },
+        { venue: uri("Q7"), location: lit("Point(8.4 49.0)"), count: lit("2") },
+        { venue: uri("Q9"), location: lit("Point(8.7 49.0)"), count: lit("5") },
+      ]);
+    }
+    return reply([]);
+  });
+  const row = (id: string, venue: string, end: string) => ({
+    ex: uri(id), venue: uri(venue),
+    start: lit("2026-01-01T00:00:00Z"), startPrecision: lit("11"), end: lit(`${end}T00:00:00Z`), endPrecision: lit("11"),
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists what is on now by distance", async () => {
+    vi.stubGlobal("fetch", nearbyReply(() => reply([
+      row("Q1", "Q8", "2026-12-31"), row("Q2", "Q7", "2026-12-31"),
+      row("Q3", "Q7", "2026-02-01"), row("Q4", "Q9", "2026-12-31"),
+    ])));
+    const { running, venues } = await fetchNearby(position, 15, "2026-06-15");
+    expect(running.map(({ id }) => id)).toEqual(["Q2", "Q1"]);
+    expect(venues.map(({ id }) => id)).toEqual(["Q7", "Q8"]);
+  });
+
+  it("still lists museums if the exhibitions fail", async () => {
+    vi.stubGlobal("fetch", nearbyReply(() => new Response("", { status: 503 })));
+    const { running, venues } = await fetchNearby(position, 15, "2026-06-15");
+    expect(running).toEqual([]);
+    expect(venues).toHaveLength(2);
   });
 });

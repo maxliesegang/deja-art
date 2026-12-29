@@ -1,20 +1,28 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+import { findOverlap } from "../domain/overlap";
 import type { CreatorHit, WorkHit } from "../domain/search";
 import { groupByVisits } from "../domain/sightings";
-import type { Picture, Visit } from "../domain/types";
-import { MoreList, VisitLinks, WorkItem } from "./components";
+import type { Exhibition, Picture, Visit } from "../domain/types";
+import { ArtistRow, MoreList, SectionTitle, VisitLinks, WorkItem } from "./components";
 import { useApp } from "./context";
+import { useToday } from "./hooks";
 
 export type Pictures = Map<string, Picture | null>;
 
-/** Visits, each shown once, with everything that was probably seen there below. */
+/**
+ * Visits, each shown once, with everything that was probably seen there below.
+ * What was only seen today comes last: the question is where it was before.
+ */
 export function SeenGroups<T extends { visits: Visit[] }>({ items, children }: {
   items: T[];
   children: (item: T) => ReactNode;
 }) {
   const { t } = useApp();
+  const today = useToday();
+  const onlyToday = (visits: Visit[]) => visits.every(({ date }) => date.value === today);
+  const groups = groupByVisits(items).sort((a, b) => Number(onlyToday(a.visits)) - Number(onlyToday(b.visits)));
   return (
-    <MoreList className="groups" items={groupByVisits(items)} step={10}>
+    <MoreList className="groups" items={groups} step={10}>
       {(group) => (
         <li key={group.key}>
           <VisitLinks visits={group.visits} />
@@ -62,5 +70,30 @@ export function Encounters({ hit, heading, pictures }: {
         </div>
       )}
     </>
+  );
+}
+
+/** What an exhibition shares with the other visits. Nothing at all if there are no others. */
+export function KnownHere({ exhibition, pictures }: { exhibition: Exhibition; pictures?: Pictures }) {
+  const { t, library } = useApp();
+  const overlap = useMemo(() => (library ? findOverlap(exhibition, library) : null), [exhibition, library]);
+  if (!library || !overlap || library.visits.every((visit) => visit.exhibitionId === exhibition.id)) return null;
+  const known = [...overlap.works, ...overlap.creators];
+  return (
+    <section>
+      <SectionTitle count={overlap.works.length}>{t.exhibition.known}</SectionTitle>
+      {known.length === 0 ? <p>{t.exhibition.knownNone}</p> : (
+        <SeenGroups items={known}>
+          {(item) => "work" in item ? (
+            <WorkItem
+              key={item.work.id} work={item.work} creators={library.creators}
+              picture={item.work.imageFile ? pictures?.get(item.work.imageFile) : null}
+            />
+          ) : (
+            <li key={item.creator.id}><h3><ArtistRow artist={item.creator} /></h3></li>
+          )}
+        </SeenGroups>
+      )}
+    </section>
   );
 }

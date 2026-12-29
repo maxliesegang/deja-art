@@ -31,7 +31,10 @@ Every push to `main` is tested and published to GitHub Pages (`.github/workflows
 
 ## Decisions
 
-- **One search field, no city setting:** It finds exhibitions, people, museums and cities worldwide. Recently opened cities appear as shortcuts.
+- **Start page for people on site:** It first asks which exhibition you are in (nearby or by name). Once checked in, it shows that exhibition with the search for works right below. A check-in is simply a visit dated today, so it ends by itself.
+- **Two searches, kept apart:** The start page searches your visits, on the device only. "Find an exhibition" searches Wikidata.
+- **Nearby:** Lists running exhibitions first, then museums, because few current exhibitions are recorded with an end date.
+- **One search field for exhibitions, no city setting:** It finds exhibitions, people, museums and cities worldwide. Recently opened cities appear as shortcuts.
 - **Exact first, then tolerant:** If a search finds no museum or exhibition, a second round allows typing errors and extra words ("lousiana museum in kobenhaven") and says that nothing matched exactly. See `src/domain/query.ts`.
 - **Extra details only if they say something:** Links, subjects and curators appear once recorded. `src/domain/description.ts` hides descriptions such as "art exhibition at ZKM".
 - **Names instead of `title`:** Names are stored per language (`labels`), so the interface language can change offline. `inception` also allows decades and centuries.
@@ -39,7 +42,7 @@ Every push to `main` is tested and published to GitHub Pages (`.github/workflows
 - **Pictures:** Always credited with licence and, if known, author. Files without a stated licence are skipped. Work lists load thumbnails when an exhibition is opened. If Commons is down, everything else still works.
 - **Wikidata library:** `wikibase-sdk` is widely used but not an official Wikimedia package. The official `@wmde/wikibase-rest-api` only reads single entries and cannot find works by exhibition.
 - **Design system:** One page head, one kind of row, one way to show a work. The rules are at the top of `src/ui/styles.css`.
-- **Seen before:** Grouped by visit, so an exhibition is named once with its works below. The search shows no pictures, because loading them would tell Wikimedia what was searched for.
+- **Seen before:** Grouped by visit, so an exhibition is named once with its works below. What was only seen today comes last. The search shows no pictures, because loading them would tell Wikimedia what was searched for.
 - **Controls:** React Aria Components for dialogs, selection and keyboard use. Styles are in `src/ui/styles.css`.
 - **Network:** The build sets a Content Security Policy that allows only the app's own host, `query.wikidata.org` and Wikimedia Commons.
 - **Not shown:** Art auctions and permanent exhibitions, although Wikidata lists them as subclasses of exhibition.

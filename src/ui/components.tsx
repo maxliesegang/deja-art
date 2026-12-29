@@ -12,26 +12,27 @@ import { WIKIDATA_ENTITY_URL } from "../config";
 import { messages } from "../i18n";
 import { useApp } from "./context";
 import { CreditedPicture } from "./CreditedPicture";
+import { useToday } from "./hooks";
 import { paths } from "./router";
 
 /** Stable colour per exhibition, so a visit is recognisable wherever it appears. */
 export const stickerColor = (id: Qid): `hue-${number}` => `hue-${Number(id.slice(1)) % 6}`;
 
 /**
- * The field every page starts with. Yellow for the four main pages, the sticker's colour for an exhibition,
+ * The field every page starts with. Yellow for the main pages, the sticker's colour for an exhibition,
  * neutral for places and people.
  */
 export function PageHead({ title, tone, back, children }: {
   /** Undefined while the name is not known yet. */
   title: string | undefined;
   tone: "brand" | "neutral" | `hue-${number}`;
-  back?: boolean | (() => void);
+  back?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useApp();
   return (
     <header className={`head ${tone}`}>
-      {back && <BackButton onPress={back === true ? undefined : back} />}
+      {back && <BackButton />}
       <h1 tabIndex={-1}>{title ?? t.common.loading}</h1>
       {children}
     </header>
@@ -74,11 +75,13 @@ export function Sticker({ id, date, large }: { id: Qid; date: FuzzyDate; large?:
 
 /** Links to the visited exhibitions. The date and the museum come first: they answer "where was that?". */
 export function VisitLinks({ visits }: { visits: Visit[] }) {
-  const { library, format } = useApp();
+  const { t, library, format } = useApp();
+  const today = useToday();
   return (
     <ul>
       {visits.map((visit) => {
-        const { title, venue, date } = format.visit(visit, library);
+        const { title, venue, date: written } = format.visit(visit, library);
+        const date = visit.date.value === today ? t.common.today : written;
         return (
           <li key={visit.id}>
             <a className="row" href={paths.exhibition(visit.exhibitionId)}>
@@ -147,10 +150,11 @@ export function PlaceRow({ href, title, detail, end, icon }: {
   );
 }
 
-export function ExhibitionRow({ exhibition, at, onOpen }: {
+export function ExhibitionRow({ exhibition, at, end, onOpen }: {
   exhibition: ExhibitionBase;
   /** The museum whose page this is; its name is not repeated. */
   at?: Qid;
+  end?: ReactNode;
   onOpen?: (exhibition: ExhibitionBase) => void;
 }) {
   const { library, format, t } = useApp();
@@ -168,6 +172,7 @@ export function ExhibitionRow({ exhibition, at, onOpen }: {
           {period && <span className="muted">{period}</span>}
           {visit && <span className="visually-hidden">{t.exhibitions.visited}</span>}
         </span>
+        {end}
         {visit ? (
           <Sticker id={exhibition.id} date={visit.date} />
         ) : (
@@ -187,12 +192,12 @@ export function ArtistRow({ artist }: { artist: Named }) {
     : <span className="row">{name}</span>;
 }
 
-function BackButton({ onPress }: { onPress?: () => void }) {
+function BackButton() {
   const { t } = useApp();
   return (
     <Button
       className="back"
-      onPress={onPress ?? (() => (history.length > 1 ? history.back() : location.assign(paths.exhibitions)))}
+      onPress={() => (history.length > 1 ? history.back() : location.assign(paths.home))}
     >
       <ArrowLeftIcon size={20} aria-hidden="true" /> {t.exhibition.back}
     </Button>
@@ -372,11 +377,10 @@ export function Confirm({ title, text, isOpen, onClose, onConfirm }: {
   );
 }
 
-export function EmptyState({ title, children }: { title?: string; children: ReactNode }) {
+export function EmptyState({ children }: { children: ReactNode }) {
   return (
     <div className="empty">
       <span className="sticker large blank" aria-hidden="true"><strong>?</strong></span>
-      {title && <h2>{title}</h2>}
       {children}
     </div>
   );

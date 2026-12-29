@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "../../src/domain/backup";
 import { usefulDescription } from "../../src/domain/description";
-import { filterExhibitions, groupByPhase, rankMatches } from "../../src/domain/exhibitions";
+import { filterExhibitions, groupByPhase, mayBeOpen, rankMatches } from "../../src/domain/exhibitions";
 import { compareNewestFirst, formatFuzzyDate, fromWikidataTime, isValidFuzzyDate } from "../../src/domain/fuzzyDate";
 import { COARSENING_ERROR_KM, coarsen, distanceKm } from "../../src/domain/geo";
 import { pickLabel } from "../../src/domain/labels";
 import { findOverlap } from "../../src/domain/overlap";
 import { search } from "../../src/domain/search";
-import { groupByVisits } from "../../src/domain/sightings";
+import { currentVisit, groupByVisits } from "../../src/domain/sightings";
 import { normalize } from "../../src/domain/text";
 import { creator, date, exhibition, sample, visit } from "./fixtures";
 
@@ -210,4 +210,25 @@ it("lists hits in the title before merely related ones, newest first", () => {
   const { direct, other } = rankMatches(list, "monet");
   expect(direct.map(({ id }) => id)).toEqual(["Q3", "Q2"]);
   expect(other.map(({ id }) => id)).toEqual(["Q1"]);
+});
+
+describe("being there now", () => {
+  const today = "2026-06-15";
+  it.each([
+    ["running", "2026-05-01", "2026-07-01", true],
+    ["last day", "2026-05-01", today, true],
+    ["over", "2026-05-01", "2026-06-14", false],
+    ["not open yet", "2026-06-16", null, false],
+    ["opened lately, no end recorded", "2026-03", null, true],
+    ["opened long ago, no end recorded", "2019-03", null, false],
+    ["no dates", null, null, false],
+  ])("%s", (_, start, end, expected) =>
+    expect(mayBeOpen(exhibition("Q1", { start: date(start), end: date(end) }), today)).toBe(expected));
+
+  it("takes the latest check-in of today, not a vague or older date", () => {
+    const later = { ...visit("b", "Q2", today), createdAt: "2026-06-15T12:00:00.000Z" };
+    const visits = [visit("a", "Q1", today), later, visit("c", "Q3", "2026-06"), visit("d", "Q4", "2026-06-14")];
+    expect(currentVisit(visits, today)?.id).toBe("b");
+    expect(currentVisit(visits, "2026-06-16")).toBeNull();
+  });
 });

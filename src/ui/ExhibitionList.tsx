@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { groupByPhase } from "../domain/exhibitions";
 import { todayIso } from "../domain/fuzzyDate";
 import type { ExhibitionBase, Qid } from "../domain/types";
@@ -5,10 +6,19 @@ import { rememberExhibition } from "../services/sync";
 import { ExhibitionRow, MoreList, SectionTitle } from "./components";
 import { useApp } from "./context";
 
-export function ExhibitionRows({ items, at }: { items: ExhibitionBase[]; at?: Qid }) {
+export function ExhibitionRows({ items, at, end }: {
+  items: ExhibitionBase[];
+  at?: Qid;
+  end?: (item: ExhibitionBase) => ReactNode;
+}) {
   return (
     <MoreList className="rows" items={items}>
-      {(item) => <ExhibitionRow key={item.id} exhibition={item} at={at} onOpen={(base) => void rememberExhibition(base)} />}
+      {(item) => (
+        <ExhibitionRow
+          key={item.id} exhibition={item} at={at} end={end?.(item)}
+          onOpen={(base) => void rememberExhibition(base)}
+        />
+      )}
     </MoreList>
   );
 }

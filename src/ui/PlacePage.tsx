@@ -43,7 +43,7 @@ export function PlacePage({ kind, id }: { kind: PlaceKind; id: Qid }) {
   if (!data) {
     return (
       <>
-        <PageHead back tone="neutral" title={problem ? t.nav.exhibitions : undefined} />
+        <PageHead back tone="neutral" title={problem ? t.exhibitions.list : undefined} />
         <div className="content">{problem || <Loading />}</div>
       </>
     );

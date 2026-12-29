@@ -4,7 +4,7 @@ const n = (count: number, one: string, many: string) => `${count} ${count === 1 
 
 export const es: Messages = {
   languageName: "Español",
-  nav: { label: "Menú principal", search: "Buscar", exhibitions: "Exposiciones", history: "Historial", more: "Más" },
+  nav: { label: "Menú principal", home: "Inicio", visits: "Visitas", more: "Más" },
   common: {
     cancel: "Cancelar",
     save: "Guardar",
@@ -21,7 +21,8 @@ export const es: Messages = {
     century: (century) => `siglo ${roman(century)}`,
     from: (date) => `desde: ${date}`,
     until: (date) => `hasta: ${date}`,
-    offline: "Estás sin conexión. La búsqueda, el historial y las exposiciones ya cargadas funcionan.",
+    today: "Hoy",
+    offline: "Estás sin conexión. Puedes seguir buscando en tus visitas y en las exposiciones ya cargadas.",
   },
   errors: {
     offline: "Estás sin conexión. Habrá datos nuevos cuando vuelvas a tener red.",
@@ -33,6 +34,16 @@ export const es: Messages = {
   unexpectedError: "No ha funcionado. Inténtalo de nuevo.",
   retryIn: (seconds) => `Inténtalo de nuevo en unos ${n(seconds, "segundo", "segundos")}.`,
   savedDataStays: "Los datos guardados se conservan.",
+  home: {
+    where: "¿En qué exposición estás?",
+    byName: "Buscar",
+    seen: "¿Ya lo has visto?",
+    seenText: "Indica arriba dónde estás o añade visitas anteriores. Después podrás averiguar aquí dónde te has encontrado ya con un nombre o una obra.",
+    checkedIn: "Visita de hoy",
+    open: "Ver la exposición",
+    other: "Otra exposición",
+    lookUp: "Buscar un nombre o una obra",
+  },
   search: {
     placeholder: "Nombre o título de la cartela",
     probablySeen: "Probablemente visto:",
@@ -43,8 +54,6 @@ export const es: Messages = {
     partial: "Esta obra no está registrada en tus visitas. Pero ya te has encontrado con este nombre:",
     notFound: "No se encuentra en tus visitas. Quizá la obra todavía falte en Wikidata.",
     summary: (works, creators) => `Resultado: ${n(works, "obra", "obras")} y ${n(creators, "nombre", "nombres")}`,
-    noVisits: "Aún no hay visitas",
-    noVisitsText: "Busca una exposición que hayas visto y toca «Estuve allí». Después encontrarás aquí sus obras registradas.",
     findExhibition: "Buscar una exposición",
     ready: (count) => `Busca en ${n(count, "exposición visitada", "exposiciones visitadas")}.`,
     pending: (count) =>
@@ -53,7 +62,8 @@ export const es: Messages = {
         : `Las obras de ${count} exposiciones visitadas aún no se han cargado.`,
   },
   exhibitions: {
-    title: "Exposiciones",
+    title: "Encontrar una exposición",
+    list: "Exposiciones",
     field: "Título, nombre, museo o ciudad",
     search: "Buscar",
     searching: "Buscando en Wikidata…",
@@ -81,6 +91,8 @@ export const es: Messages = {
   nearby: {
     title: "Cerca de mí",
     explain: "Para esto, la aplicación necesita tu ubicación una vez. Wikidata solo la recibe redondeada a unos 10 km. Tu dispositivo calcula la distancia exacta y la ubicación no se guarda.",
+    note: "Wikidata solo recibe tu ubicación redondeada a unos 10 km.",
+    noneRunning: "Aquí no hay exposiciones en curso registradas. Quizá encuentres la tuya en la página del museo.",
     use: "Usar mi ubicación",
     locating: "Buscando museos cercanos. Puede tardar un momento.",
     denied: "El acceso a la ubicación está bloqueado. Puedes cambiarlo en los ajustes del navegador o buscar una ciudad.",
@@ -93,6 +105,7 @@ export const es: Messages = {
   exhibition: {
     back: "Volver",
     website: "Sitio web de la exposición",
+    here: "Estoy aquí ahora",
     wasThere: "Estuve allí",
     again: "Volví a ir",
     youWereHere: "Tu visita",
@@ -141,11 +154,12 @@ export const es: Messages = {
     chooseVenue: "Elige dónde estuviste.",
   },
   history: {
-    title: "Historial",
+    title: "Visitas",
+    add: "Añadir una visita anterior",
     empty: "Aquí aparecerán tus visitas.",
     edit: "Editar",
     deleteTitle: "¿Eliminar la visita?",
-    deleteText: (title) => `«${title}» se quitará de tu historial.`,
+    deleteText: (title) => `«${title}» se quitará de tus visitas.`,
     backup: "Guardar y transferir",
     backupText: "Tus visitas están solo en este dispositivo. Con un archivo de exportación puedes guardarlas o pasarlas a otro dispositivo.",
     export: "Exportar visitas",
