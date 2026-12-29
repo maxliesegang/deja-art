@@ -5,7 +5,7 @@ import { request, WikidataError } from "./client";
 /** The API takes at most this many files at once. */
 export const MAX_FILES = 50;
 /** Sizes Commons keeps ready. */
-export type PictureWidth = 250 | 500;
+export type PictureWidth = 500 | 960;
 const MAX_AUTHOR_LENGTH = 120;
 
 interface Answer {

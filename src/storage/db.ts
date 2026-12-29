@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
-import type { Artist, Creator, Exhibition, ExhibitionBase, Info, Labels, Picture, PlaceKind, Qid, Visit, Work } from "../domain/types";
+import type { Artist, Creator, Exhibition, ExhibitionBase, Info, Labels, Picture, PlaceKind, Qid, Visit, Work, WorkDetails } from "../domain/types";
 import type { Library } from "../domain/sightings";
-import type { ArtistDetails, Details, PlaceDetails } from "../wikidata/api";
+import type { ArtistDetails, Details, FetchedWork, PlaceDetails } from "../wikidata/api";
 
 /** A city or museum whose exhibitions have been listed. */
 export interface Place {
@@ -34,6 +34,7 @@ class Database extends Dexie {
   places!: Table<Place, string>;
   artists!: Table<Artist, Qid>;
   thumbnails!: Table<Thumbnail, string>;
+  workDetails!: Table<WorkDetails, Qid>;
 
   constructor() {
     super("exhibition-visits");
@@ -56,11 +57,12 @@ class Database extends Dexie {
         await change.table<Work>("works").toCollection().modify((work) => { work.imageFile = null; });
         await change.table<Exhibition>("exhibitions").toCollection().modify((exhibition) => { exhibition.extra = null; });
       });
+    this.version(5).stores({ workDetails: "id" });
   }
 }
 
 export const db = new Database();
-const cacheTables = [db.exhibitions, db.works, db.creators, db.places, db.artists, db.thumbnails];
+const cacheTables = [db.exhibitions, db.works, db.creators, db.places, db.artists, db.thumbnails, db.workDetails];
 
 /** Updates list data without losing works and creators that were already loaded. */
 export async function saveBases(bases: ExhibitionBase[]): Promise<void> {
@@ -94,6 +96,15 @@ export async function saveArtist({ exhibitions, ...details }: ArtistDetails): Pr
   await db.transaction("rw", db.exhibitions, db.artists, async () => {
     await saveBases(exhibitions);
     await db.artists.put({
+      ...details, exhibitionIds: exhibitions.map((ex) => ex.id), fetchedAt: new Date().toISOString(),
+    });
+  });
+}
+
+export async function saveWork({ exhibitions, ...details }: FetchedWork): Promise<void> {
+  await db.transaction("rw", db.exhibitions, db.workDetails, async () => {
+    await saveBases(exhibitions);
+    await db.workDetails.put({
       ...details, exhibitionIds: exhibitions.map((ex) => ex.id), fetchedAt: new Date().toISOString(),
     });
   });

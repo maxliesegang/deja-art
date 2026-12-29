@@ -17,6 +17,9 @@ import { useLive, useTask, useToday } from "./hooks";
 import { navigate, paths } from "./router";
 import { EditVisit, VisitDialog } from "./VisitDialog";
 
+/** A gallery needs a picture for at least every third work; otherwise a compact list reads better. */
+const MIN_PICTURE_SHARE = 3;
+
 export function ExhibitionPage({ id }: { id: Qid }) {
   const { t, lang, format, library, online } = useApp();
   const [dialog, setDialog] = useState<"visit" | "check-in" | null>(null);
@@ -86,6 +89,8 @@ export function ExhibitionPage({ id }: { id: Qid }) {
   const loaded = exhibition.detailsFetchedAt !== null;
   const { extra } = exhibition;
   const description = usefulDescription(extra?.info.descriptions[lang], [exhibition, ...exhibition.venues].map(format.name));
+  // Decided by what is recorded, not by what has loaded, so the layout does not switch later.
+  const asGallery = works.filter(({ imageFile }) => imageFile).length * MIN_PICTURE_SHARE >= works.length;
   const facts = [
     { label: t.exhibition.subjects, items: extra?.subjects ?? [] },
     { label: t.exhibition.curators, items: extra?.curators ?? [] },
@@ -159,10 +164,10 @@ export function ExhibitionPage({ id }: { id: Qid }) {
             <SectionTitle count={works.length}>{t.exhibition.works}</SectionTitle>
             <p className="muted">{works.length === 0 ? t.exhibition.noWorks : t.exhibition.incomplete}</p>
             {works.length > 0 && (
-              <MoreList className="items works" items={works} step={20}>
+              <MoreList className={`works ${asGallery ? "tiles" : "items"}`} items={works} step={20}>
                 {(work) => (
                   <WorkItem
-                    key={work.id} work={work} creators={creators} collections
+                    key={work.id} work={work} creators={creators} collections tile={asGallery}
                     picture={work.imageFile ? pictures.get(work.imageFile) : null}
                   />
                 )}

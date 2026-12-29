@@ -293,6 +293,11 @@ test("work list shows credited pictures, and works without them", async ({ page,
   await expect(work.locator(".credit")).toHaveText("Bild: Foto Person, CC BY 4.0, Wikimedia Commons");
   // The other file states no licence.
   await expect(works.getByRole("img")).toHaveCount(1);
+  // Without a picture, the work fills a place of the same size.
+  const frame = (await work.getByRole("img").boundingBox())!;
+  const label = (await works.filter({ hasText: "Roter Kreis" }).boundingBox())!;
+  expect(label.width).toBeCloseTo(frame.width, 0);
+  expect(label.height).toBeCloseTo(frame.height, 0);
 });
 
 test("artist page works without pictures and recovers them", async ({ page, wikidata }) => {
@@ -304,6 +309,34 @@ test("artist page works without pictures and recovers them", async ({ page, wiki
   await page.getByRole("button", { name: "Noch mal versuchen" }).click();
   await expect(page.getByRole("img", { name: "Grüne Linie" })).toBeAttached();
   await expect(page.getByText("Die Bilder konnten nicht geladen werden.")).toHaveCount(0);
+});
+
+test("a work has its own page, with or without a picture", async ({ page, wikidata }) => {
+  await addVisit(page, "Q101", "2019");
+  await page.goto("#/exhibitions/Q100");
+  const works = page.locator(".works > li");
+  // A tap anywhere on the entry works, but the credit keeps its own links.
+  await works.filter({ hasText: "Blaues Quadrat" }).click({ position: { x: 60, y: 60 } });
+  await expect(page.getByRole("heading", { level: 1, name: "Blaues Quadrat" })).toBeFocused();
+  await expect(page.getByRole("img", { name: "Blaues Quadrat" })).toBeAttached();
+  await expect(page.locator(".credit")).toHaveText("Bild: Foto Person, CC BY 4.0, Wikimedia Commons");
+  await expect(page.getByText("50 × 40,5 cm")).toBeVisible();
+  const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+  await expect(section("In deinen Besuchen").getByRole("link", { name: /2019, Zweites Haus/ })).toBeVisible();
+  await expect(section("Erfasste Ausstellungen").getByRole("listitem")).toHaveCount(2);
+
+  await page.goBack();
+  // Known from the exhibition, so there is something to read even without a connection.
+  wikidata.down = true;
+  await works.getByRole("link", { name: "Roter Kreis" }).click();
+  await expect(page.getByRole("alert")).toContainText("Gespeicherte Daten bleiben erhalten.");
+  await expect(page.getByRole("heading", { level: 1, name: "Roter Kreis" })).toBeVisible();
+  wikidata.down = false;
+  await page.getByRole("button", { name: "Noch mal versuchen" }).click();
+  await expect(page.getByText("noch kein freies Bild")).toBeVisible();
+  await expect(section("In deinen Besuchen")).toHaveCount(0);
+  await page.getByRole("link", { name: "Zoé Prüfer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Zoé Prüfer" })).toBeVisible();
 });
 
 test("artist without works still lists exhibitions", async ({ page }) => {

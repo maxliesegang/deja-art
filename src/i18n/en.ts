@@ -131,6 +131,13 @@ export const en: Messages = {
     missing: "This entry no longer exists in Wikidata.",
     notLoaded: "Works and names have not been loaded yet.",
   },
+  work: {
+    materials: "Material",
+    size: "Height × width",
+    depicts: "Depicts",
+    collection: "Collection",
+    noPicture: "There is no free picture of this work yet. That is common for newer art, which is usually protected by copyright.",
+  },
   artist: {
     encounters: "In your visits",
     born: (year) => `born ${year}`,
@@ -194,7 +201,7 @@ export const en: Messages = {
     privacyText: [
       "Your visits stay on this device. There is no account and no tracking.",
       "The app itself is hosted on GitHub Pages. GitHub sees your IP address when the app loads, but neither your visits nor your searches.",
-      "The app loads exhibitions and works directly from Wikidata, and pictures from Wikimedia Commons. As with any page view, the Wikimedia Foundation sees your IP address and which pictures, exhibitions, people, museums, cities or search words are requested. When you were where is never sent.",
+      "The app loads exhibitions and works directly from Wikidata, and pictures from Wikimedia Commons. As with any page view, the Wikimedia Foundation sees your IP address and which pictures, works, exhibitions, people, museums, cities or search words are requested. When you were where is never sent.",
       "The search on the start page runs on your device only.",
       "“Near me” sends your location to Wikidata only rounded to about 10 km.",
       "Links to museums and Wikipedia open other websites. Nothing is loaded from them until you tap.",

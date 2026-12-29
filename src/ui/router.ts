@@ -10,6 +10,7 @@ export type Route =
   | { page: "exhibition"; id: Qid }
   | { page: "place"; kind: PlaceKind; id: Qid }
   | { page: "artist"; id: Qid }
+  | { page: "work"; id: Qid }
   | { page: "history" }
   | { page: "more" };
 
@@ -20,6 +21,7 @@ export const paths = {
   exhibition: (id: Qid) => `#/exhibitions/${id}`,
   place: (kind: PlaceKind, id: Qid) => `#/${kind === "city" ? "cities" : "museums"}/${id}`,
   artist: (id: Qid) => `#/artists/${id}`,
+  work: (id: Qid) => `#/works/${id}`,
   history: "#/history",
   more: "#/more",
 };
@@ -31,6 +33,9 @@ export function parseRoute(hash: string): Route {
   }
   if (first === "artists") {
     return isValidQid(second) ? { page: "artist", id: second } : { page: "exhibitions" };
+  }
+  if (first === "works") {
+    return isValidQid(second) ? { page: "work", id: second } : { page: "exhibitions" };
   }
   if (first === "cities" || first === "museums") {
     return isValidQid(second)

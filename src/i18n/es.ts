@@ -127,6 +127,13 @@ export const es: Messages = {
     missing: "Esta ficha ya no existe en Wikidata.",
     notLoaded: "Las obras y los nombres aún no se han cargado.",
   },
+  work: {
+    materials: "Materiales",
+    size: "Alto × ancho",
+    depicts: "Representa",
+    collection: "Colección",
+    noPicture: "Todavía no hay ninguna imagen libre de esta obra. Es habitual en el arte más reciente, que suele estar protegido por derechos de autor.",
+  },
   artist: {
     encounters: "En tus visitas",
     born: (year) => `nacimiento: ${year}`,
@@ -190,7 +197,7 @@ export const es: Messages = {
     privacyText: [
       "Tus visitas se quedan en este dispositivo. No hay cuenta ni seguimiento.",
       "La aplicación está alojada en GitHub Pages. GitHub ve tu dirección IP al cargar la aplicación, pero no tus visitas ni tus búsquedas.",
-      "La aplicación carga exposiciones y obras directamente de Wikidata, y las imágenes de Wikimedia Commons. Como en cualquier página web, la Wikimedia Foundation ve tu dirección IP y qué imágenes, exposiciones, personas, museos, ciudades o palabras se consultan. Nunca se transmite cuándo ni dónde estuviste.",
+      "La aplicación carga exposiciones y obras directamente de Wikidata, y las imágenes de Wikimedia Commons. Como en cualquier página web, la Wikimedia Foundation ve tu dirección IP y qué imágenes, obras, exposiciones, personas, museos, ciudades o palabras se consultan. Nunca se transmite cuándo ni dónde estuviste.",
       "La búsqueda de la página de inicio funciona solo en tu dispositivo.",
       "«Cerca de mí» envía tu ubicación a Wikidata solo redondeada a unos 10 km.",
       "Los enlaces a museos y Wikipedia abren otros sitios web. No se carga nada de ellos hasta que los tocas.",

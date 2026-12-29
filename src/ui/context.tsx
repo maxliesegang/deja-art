@@ -49,6 +49,10 @@ function createFormat(lang: Lang, t: Messages) {
       const list = Array.isArray(all) ? all : work.creatorIds.flatMap((id) => all.get(id) ?? []);
       return list.length ? list.map(name).join(", ") : t.common.unknownCreator;
     },
+    size: ({ height, width }: { height: number; width: number }) => {
+      const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+      return `${number.format(height)} × ${number.format(width)} cm`;
+    },
     /** Current names if loaded, otherwise what was stored with the visit. */
     visit: (visit: Visit, library: Library | undefined) => {
       const exhibition = library?.exhibitions.get(visit.exhibitionId);

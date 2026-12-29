@@ -209,6 +209,25 @@ a.row:hover .row-title, button.row:hover .row-title { text-decoration: underline
 .work img { order: 1; flex: none; width: 96px; height: auto; max-height: 120px; object-fit: contain; object-position: top right; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 28px 18px; }
 .gallery img { display: block; width: 100%; height: auto; margin-bottom: 10px; background: var(--panel); }
+/* Frames of one size. Pictures are never cropped; a work without one fills its place as a wall label. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 24px 14px; }
+.tile { display: flex; flex-direction: column; gap: 10px; }
+.tile img { width: 100%; height: auto; aspect-ratio: 1; padding: 10px; object-fit: contain; background: var(--panel); }
+.tile h3 { hyphens: auto; }
+.tile p { font-size: .95rem; line-height: 1.35; margin-top: 3px; }
+.tile .credit { font-size: .78rem; }
+.tile:not(:has(> img)) { align-self: start; aspect-ratio: 1; padding: 14px; background: var(--panel); }
+.tile:not(:has(> img)) h3 { margin-bottom: 8px; font-size: 1.25rem; font-weight: 700; font-stretch: var(--display); line-height: 1.12; }
+/* The whole entry leads to the work, except for the links in the credit. */
+.work, .tile, .gallery > li { position: relative; }
+.to-work { text-decoration: none; }
+.to-work::after { content: ""; position: absolute; inset: 0; }
+.to-work:focus-visible { outline: none; }
+.to-work:focus-visible::after { outline: 3px solid var(--ink); outline-offset: 3px; }
+:is(.work, .tile, .gallery > li):hover .to-work { text-decoration: underline; text-decoration-thickness: 1px; }
+.credit a { position: relative; z-index: 1; }
+/* On its own page, as large as fits on the screen */
+.exhibit img { display: block; width: 100%; height: auto; max-height: 70dvh; padding: 14px; object-fit: contain; background: var(--panel); }
 .credit { margin-top: 4px; font-size: .85rem; color: var(--muted); }
 .credit a { display: inline-block; padding-block: 4px; }
 .links { display: flex; flex-wrap: wrap; gap: 0 22px; }

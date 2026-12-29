@@ -5,7 +5,7 @@ import { findEncounters } from "../domain/search";
 import type { Inception, PicturedWork, Qid } from "../domain/types";
 import { needsArtist, refreshArtist, type RefreshResult } from "../services/sync";
 import { db } from "../storage/db";
-import { InfoLinks, Loading, MoreList, Notice, PageHead, SectionTitle, SourceFoot } from "./components";
+import { InfoLinks, Loading, MoreList, Notice, PageHead, SectionTitle, SourceFoot, WorkLink } from "./components";
 import { useApp } from "./context";
 import { CreditedPicture } from "./CreditedPicture";
 import { Encounters } from "./Encounters";
@@ -119,7 +119,7 @@ function PicturedItem({ work }: { work: PicturedWork }) {
   return (
     <li>
       <CreditedPicture picture={work.picture} alt={title}>
-        <h3>{title}</h3>
+        <h3><WorkLink work={work} /></h3>
         {year && <p>{year}</p>}
       </CreditedPicture>
     </li>

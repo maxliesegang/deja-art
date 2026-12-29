@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchDetails, fetchNearby, searchEverything } from "../../src/wikidata/api";
 import { parseRetryAfter, resetRateLimit, sparql, type Row } from "../../src/wikidata/client";
-import { parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseWorks } from "../../src/wikidata/parse";
+import { parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseWorkDetails, parseWorks } from "../../src/wikidata/parse";
 import { exhibitionsQuery, labelsQuery, matching, nearbyVenuesQuery, sanitizeSearch } from "../../src/wikidata/queries";
 import { entitySearch, fullText } from "../../src/wikidata/search";
 
@@ -45,6 +45,20 @@ describe("parsing", () => {
     const expected = { inception: { value: "1903", precision: "year" } };
     expect(parseWorks(rows).works.get("Q2")).toMatchObject({ ...expected, imageFile: "A.jpg" });
     expect(parsePicturedWorks(rows.reverse())).toMatchObject([{ ...expected, file: "A.jpg" }]);
+  });
+
+  it("reads a work's details, and its size without the frame", () => {
+    const row = (kind: string, value: Row[string]) => ({ kind: lit(kind), value });
+    const rows = [
+      row("creator", uri("Q3")), row("creator", uri("Q3")), row("material", uri("Q4")),
+      row("height", lit("0.95")), row("height", lit("0.794")), row("width", lit("0.534")),
+      { inception: lit("1914-01-01T00:00:00Z"), inceptionPrecision: lit("9") },
+    ];
+    expect(parseWorkDetails(rows)).toEqual({
+      creatorIds: ["Q3"], materialIds: ["Q4"], depictsIds: [], collectionIds: [], file: null,
+      size: { height: 79.4, width: 53.4 }, inception: { value: "1914", precision: "year" },
+    });
+    expect(parseWorkDetails(rows.slice(0, 4)).size).toBeNull();
   });
 
   it("merges venues and keeps the widest period", () => {

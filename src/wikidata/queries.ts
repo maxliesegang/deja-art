@@ -75,6 +75,31 @@ export const withArtist = (artist: Qid) => `{ SELECT DISTINCT ?ex WHERE {
   ${IS_EXHIBITION}
 } }`;
 
+/** Exhibitions a work was shown in. */
+export const withWork = (work: Qid) => `{ SELECT DISTINCT ?ex WHERE {
+  wd:${work} wdt:P608 ?ex .
+  ${IS_EXHIBITION}
+} }`;
+
+/** Measurements are normalised to metres (Q11573). */
+const measure = (property: string) => `p:${property} ?statement . ?statement a wikibase:BestRank ; psn:${property} ?node .
+    ?node wikibase:quantityUnit wd:Q11573 ; wikibase:quantityAmount ?value .`;
+
+/** One row per value. */
+export const workQuery = (work: Qid) => {
+  const values = [
+    ["creator", "wdt:P170 ?value ."], ["material", "wdt:P186 ?value ."], ["depicts", "wdt:P180 ?value ."],
+    ["collection", "wdt:P195 ?value ."], ["image", "wdt:P18 ?value ."],
+    ["height", measure("P2048")], ["width", measure("P2049")],
+  ];
+  return `
+SELECT ?kind ?value ?inception ?inceptionPrecision WHERE {
+  ${values.map(([kind, pattern]) => `{ wd:${work} ${pattern} BIND("${kind}" AS ?kind) }`).join("\n  UNION\n  ")}
+  UNION
+  { VALUES ?work { wd:${work} } ${timeOf("P571", "inception", "work")} }
+}`;
+};
+
 export const lifeQuery = (artist: Qid) => `
 SELECT ?birth ?birthPrecision ?death ?deathPrecision WHERE {
   { ${withIds([artist])} ${timeOf("P569", "birth")} }

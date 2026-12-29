@@ -99,21 +99,28 @@ export function VisitLinks({ visits }: { visits: Visit[] }) {
   );
 }
 
-/** A work looks the same in every list. */
-export function WorkItem({ work, creators, picture, collections, heading: Title = "h3" }: {
+/** Leads to the work's page. The whole entry can be tapped, see `.to-work`. */
+export function WorkLink({ work }: { work: Named }) {
+  const { format } = useApp();
+  return <a className="to-work" href={paths.work(work.id)}>{format.name(work)}</a>;
+}
+
+/** A work looks the same in every list. As a tile it hangs in a gallery; without a picture it becomes a wall label. */
+export function WorkItem({ work, creators, picture, collections, tile, heading: Title = "h3" }: {
   work: Work;
   /** Null if the page or card already names the artist. */
   creators: Map<Qid, Creator> | Creator[] | null;
   picture?: Picture | null;
   collections?: boolean;
+  tile?: boolean;
   heading?: "h3" | "h4";
 }) {
   const { format } = useApp();
   const details = [creators && format.creators(work, creators), format.inception(work.inception)].filter(Boolean).join(", ");
   return (
-    <li className="work">
+    <li className={tile ? "tile" : "work"}>
       <CreditedPicture picture={picture} alt={format.name(work)}>
-        <Title>{format.name(work)}</Title>
+        <Title><WorkLink work={work} /></Title>
         {details && <p>{details}</p>}
         {collections && work.collections.length > 0 && <p className="muted">{format.names(work.collections)}</p>}
       </CreditedPicture>

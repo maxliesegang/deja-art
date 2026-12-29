@@ -1,7 +1,7 @@
 import { CACHE_MAX_AGE_MS } from "../config";
-import type { Artist, Exhibition, ExhibitionBase, PlaceKind, Qid } from "../domain/types";
-import { db, saveArtist, saveBases, saveDetails, savePlace } from "../storage/db";
-import { fetchArtist, fetchDetails, fetchPlace } from "../wikidata/api";
+import type { Artist, Exhibition, ExhibitionBase, PlaceKind, Qid, WorkDetails } from "../domain/types";
+import { db, saveArtist, saveBases, saveDetails, savePlace, saveWork } from "../storage/db";
+import { fetchArtist, fetchDetails, fetchPlace, fetchWork } from "../wikidata/api";
 import { fetchPictures, MAX_FILES } from "../wikidata/commons";
 
 const BATCH_SIZE = 10;
@@ -55,6 +55,19 @@ export function refreshArtist(id: Qid): Promise<RefreshResult> {
   });
 }
 
+/** Also true if only the picture failed last time. */
+export const needsWork = (work: WorkDetails | null | undefined) =>
+  !work || work.pictureFailed || isStale(work.fetchedAt);
+
+export function refreshWork(id: Qid): Promise<RefreshResult> {
+  return once(`work:${id}`, async () => {
+    const details = await fetchWork(id);
+    if (!details) return { status: "missing" };
+    await saveWork(details);
+    return { status: "ok", id: details.id };
+  });
+}
+
 /** Loads missing or outdated thumbnails. What has arrived is kept if a later part fails. */
 export function refreshThumbnails(files: string[]): Promise<void> {
   return once(`thumbnails:${files.join("|")}`, async () => {
@@ -62,7 +75,7 @@ export function refreshThumbnails(files: string[]): Promise<void> {
     const stale = files.filter((_, i) => isStale(cached[i]?.fetchedAt));
     for (let i = 0; i < stale.length; i += MAX_FILES) {
       const part = stale.slice(i, i + MAX_FILES);
-      const pictures = await fetchPictures(part, 250);
+      const pictures = await fetchPictures(part, 500);
       const fetchedAt = new Date().toISOString();
       await db.thumbnails.bulkPut(part.map((file) => ({ file, picture: pictures.get(file) ?? null, fetchedAt })));
     }

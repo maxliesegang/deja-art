@@ -42,6 +42,15 @@ function answer(query: string): object[] {
       ? [{ work: uri("Q302"), image: file("Gr%C3%BCne%20Linie.png") }, { work: uri("Q301"), image: file("Ohne%20Lizenz.png") }]
       : [];
   }
+  if (query.includes('BIND("depicts"')) {
+    const row = (kind: string, value: object) => ({ kind: lit(kind), value });
+    return query.includes("wd:Q300 ")
+      ? [row("creator", uri("Q400")), row("material", uri("Q500")), row("height", lit("0.5")), row("width", lit("0.405")),
+        row("image", { type: "uri", value: "http://commons.wikimedia.org/wiki/Special:FilePath/Gr%C3%BCne%20Linie.png" })]
+      : [row("creator", uri("Q400"))];
+  }
+  if (query.includes("wd:Q300 wdt:P608")) return exhibitionRows(["Q100", "Q101"]);
+  if (query.includes("wd:Q301 wdt:P608")) return exhibitionRows(["Q100"]);
   if (query.includes("wdt:P10661 wd:Q400 ")) return exhibitionRows(["Q100", "Q101"]);
   if (query.includes("wdt:P10661 wd:Q401 ")) return exhibitionRows(["Q100"]);
   if (query.includes("geof:distance") && query.includes("?until")) return exhibitionRows(["Q100", "Q103"]);

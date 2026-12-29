@@ -128,6 +128,13 @@ export const de = {
     missing: "Diesen Eintrag gibt es in Wikidata nicht mehr.",
     notLoaded: "Werke und Namen sind noch nicht geladen.",
   },
+  work: {
+    materials: "Material",
+    size: "Höhe × Breite",
+    depicts: "Dargestellt",
+    collection: "Sammlung",
+    noPicture: "Zu diesem Werk gibt es noch kein freies Bild. Bei neuerer Kunst ist das meistens so, weil sie urheberrechtlich geschützt ist.",
+  },
   artist: {
     encounters: "In deinen Besuchen",
     born: (year: string) => `geboren ${year}`,
@@ -191,7 +198,7 @@ export const de = {
     privacyText: [
       "Deine Besuche bleiben auf diesem Gerät. Es gibt kein Konto und kein Tracking.",
       "Die App selbst liegt bei GitHub Pages. GitHub sieht beim Laden der App deine IP-Adresse, aber weder deine Besuche noch deine Suchen.",
-      "Ausstellungen und Werke lädt die App direkt von Wikidata, Bilder von Wikimedia Commons. Die Wikimedia Foundation sieht dabei wie bei jedem Seitenaufruf deine IP-Adresse und welche Bilder, Ausstellungen, Personen, Museen, Städte oder Suchwörter abgefragt werden. Wann du wo warst, wird nicht übertragen.",
+      "Ausstellungen und Werke lädt die App direkt von Wikidata, Bilder von Wikimedia Commons. Die Wikimedia Foundation sieht dabei wie bei jedem Seitenaufruf deine IP-Adresse und welche Bilder, Werke, Ausstellungen, Personen, Museen, Städte oder Suchwörter abgefragt werden. Wann du wo warst, wird nicht übertragen.",
       "Die Suche auf der Startseite läuft nur auf deinem Gerät.",
       "„In meiner Nähe“ schickt deinen Standort nur auf etwa 10 km gerundet an Wikidata.",
       "Links zu Museen und Wikipedia öffnen fremde Websites. Bis du sie antippst, wird von dort nichts geladen.",

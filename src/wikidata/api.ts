@@ -4,19 +4,21 @@ import { COARSENING_ERROR_KM, coarsen, distanceKm, type Position } from "../doma
 import { similarity, splitQuery, type QueryParts } from "../domain/query";
 import { tokenize } from "../domain/text";
 import type {
-  Artist, Creator, Exhibition, ExhibitionBase, Info, Labels, Lang, Named, PlaceKind, Qid, Work,
+  Artist, Creator, Exhibition, ExhibitionBase, Info, Labels, Lang, Named, PlaceKind, Qid, Work, WorkDetails,
 } from "../domain/types";
 import { sparql } from "./client";
 import { fetchPictures } from "./commons";
 import {
   earliestOf, emptyInfo, parseCreators, parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseResolved,
-  parseWorks, qidOf, type Names, type RawInfo,
+  parseWorkDetails, parseWorks, qidOf, type Names, type RawInfo,
 } from "./parse";
 import * as q from "./queries";
 import { entitySearch, fullText } from "./search";
 
 const LABEL_CHUNK = 250;
 const MAX_PICTURED_WORKS = 24;
+/** Some paintings list every object in them. */
+const MAX_DEPICTED = 8;
 
 function chunk<T>(items: T[], size: number): T[][] {
   const result: T[][] = [];
@@ -324,6 +326,34 @@ export async function fetchDetails(requested: Qid[], now = new Date()): Promise<
     })),
     creators: [...creatorIds].map((id) => ({ id, labels: names(id).labels, searchNames: names(id).all })),
   };
+}
+
+export type FetchedWork = Omit<WorkDetails, "exhibitionIds" | "fetchedAt"> & { exhibitions: ExhibitionBase[] };
+
+/** Null if the entry no longer exists. The returned id differs if it was merged into another one. */
+export async function fetchWork(requested: Qid): Promise<FetchedWork | null> {
+  const { redirects, missing } = parseResolved(await sparql(q.resolveQuery([requested])));
+  if (missing.has(requested)) return null;
+  const id = redirects.get(requested) ?? requested;
+
+  const loadOwn = async () => {
+    const { file, size, inception, ...raw } = parseWorkDetails(await sparql(q.workQuery(id)));
+    const depictsIds = raw.depictsIds.slice(0, MAX_DEPICTED);
+    // A Commons outage must not take the page down.
+    const [names, pictures] = await Promise.all([
+      fetchNames([id, ...raw.creatorIds, ...raw.materialIds, ...depictsIds, ...raw.collectionIds]),
+      fetchPictures(file ? [file] : [], 960).catch(() => null),
+    ]);
+    const all = (ids: Qid[]) => ids.map((item) => named(item, names));
+    return {
+      labels: names(id).labels, size, inception,
+      creators: all(raw.creatorIds), materials: all(raw.materialIds), depicts: all(depictsIds), collections: all(raw.collectionIds),
+      picture: (file && pictures?.get(file)) || null,
+      pictureFailed: pictures === null,
+    };
+  };
+  const [own, exhibitions, info] = await Promise.all([loadOwn(), fetchBases(q.withWork(id)), fetchInfo([id])]);
+  return { id, ...own, exhibitions, info: plainInfo(info.get(id)) };
 }
 
 export type ArtistDetails = Omit<Artist, "exhibitionIds" | "fetchedAt"> & { exhibitions: ExhibitionBase[] };

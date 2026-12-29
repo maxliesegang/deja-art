@@ -99,6 +99,22 @@ export interface PicturedWork extends Named {
   picture: Picture | null;
 }
 
+/** A work's own page. `Work` is the short form used in lists and for searching. */
+export interface WorkDetails extends Named {
+  creators: Named[];
+  inception: Inception;
+  materials: Named[];
+  depicts: Named[];
+  collections: Named[];
+  /** In centimetres. */
+  size: { height: number; width: number } | null;
+  info: Info;
+  picture: Picture | null;
+  pictureFailed: boolean;
+  exhibitionIds: Qid[];
+  fetchedAt: string;
+}
+
 /** An artist's own page. `Creator` is the short form used for searching. */
 export interface Artist extends Named {
   birth: Inception;

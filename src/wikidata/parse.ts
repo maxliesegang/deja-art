@@ -131,6 +131,35 @@ export function parseInfo(rows: Row[]): Map<Qid, RawInfo> {
   return result;
 }
 
+export interface RawWorkDetails {
+  creatorIds: Qid[];
+  materialIds: Qid[];
+  depictsIds: Qid[];
+  collectionIds: Qid[];
+  file: string | null;
+  size: { height: number; width: number } | null;
+  inception: Inception;
+}
+
+export function parseWorkDetails(rows: Row[]): RawWorkDetails {
+  const of = (kind: string) => rows.filter((row) => row.kind?.value === kind);
+  const ids = (kind: string) => [...new Set(of(kind).flatMap((row) => qidOf(row, "value") ?? []))];
+  // Of several measurements the smallest is the work itself, the others include its frame.
+  const centimetres = (kind: string) => {
+    const metres = of(kind).map((row) => Number(row.value?.value)).filter((value) => value > 0);
+    return metres.length > 0 ? Math.round(Math.min(...metres) * 1000) / 10 : null;
+  };
+  const height = centimetres("height");
+  const width = centimetres("width");
+  return {
+    creatorIds: ids("creator"), materialIds: ids("material"), depictsIds: ids("depicts"), collectionIds: ids("collection"),
+    // The same choice as in lists.
+    file: of("image").flatMap((row) => fileNameOf(row.value?.value) ?? []).sort()[0] ?? null,
+    size: height && width ? { height, width } : null,
+    inception: earliestOf(rows, "inception"),
+  };
+}
+
 export interface Names {
   labels: Labels;
   /** Every distinct name: labels, original titles and aliases. */

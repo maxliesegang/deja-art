@@ -18,6 +18,7 @@ import { NearbyPage } from "./NearbyPage";
 import { PlacePage } from "./PlacePage";
 import { parseRoute, paths, takeFollowed, useHash } from "./router";
 import { useSettings } from "./settings";
+import { WorkPage } from "./WorkPage";
 
 /** Scroll position per page, restored on "back" but not when following a link. */
 const scrollPositions = new Map<string, number>();
@@ -99,6 +100,7 @@ export function App() {
             <div key={route.kind + route.id}><PlacePage kind={route.kind} id={route.id} /></div>
           )}
           {route.page === "artist" && <div key={route.id}><ArtistPage id={route.id} /></div>}
+          {route.page === "work" && <div key={route.id}><WorkPage id={route.id} /></div>}
           {route.page === "history" && <div><HistoryPage /></div>}
           {route.page === "more" && <div><MorePage /></div>}
         </main>
