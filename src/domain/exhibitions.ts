@@ -1,0 +1,52 @@
+import { compareNewestFirst, dateRange } from "./fuzzyDate";
+import { tokenize, normalize } from "./text";
+import type { ExhibitionBase } from "./types";
+
+export type Phase = "running" | "upcoming" | "past" | "undated";
+
+/** Only calls an exhibition running if both start and end are known. */
+export function phaseOf(exhibition: ExhibitionBase, today: string): Phase {
+  const start = dateRange(exhibition.start);
+  const end = dateRange(exhibition.end);
+  if (end && end.last < today) return "past";
+  if (start && start.first > today) return "upcoming";
+  if (start && end) return "running";
+  // An old start without an end says nothing about today; list it by its start date.
+  return start ? "past" : "undated";
+}
+
+const ORDER: Phase[] = ["running", "upcoming", "past", "undated"];
+
+/** Running first, then upcoming, then past by date, undated last. */
+export function groupByPhase<T extends ExhibitionBase>(
+  exhibitions: T[],
+  today: string,
+): { phase: Phase; items: T[] }[] {
+  const endOrStart = (e: T) => (e.end.value === null ? e.start : e.end);
+  return ORDER.map((phase) => ({
+    phase,
+    items: exhibitions
+      .filter((exhibition) => phaseOf(exhibition, today) === phase)
+      .sort((a, b) => {
+        const order = compareNewestFirst(endOrStart(a), endOrStart(b));
+        return phase === "running" || phase === "upcoming" ? -order : order;
+      }),
+  })).filter(({ items }) => items.length > 0);
+}
+
+/** Hits in title or venue first, then those only connected to the words; both newest first. */
+export function rankMatches<T extends ExhibitionBase>(exhibitions: T[], input: string): { direct: T[]; other: T[] } {
+  const sorted = [...exhibitions].sort((a, b) => compareNewestFirst(a.start, b.start));
+  const direct = filterExhibitions(sorted, input);
+  const found = new Set(direct);
+  return { direct, other: sorted.filter((exhibition) => !found.has(exhibition)) };
+}
+
+export function filterExhibitions<T extends ExhibitionBase>(exhibitions: T[], input: string): T[] {
+  const tokens = tokenize(input);
+  if (tokens.length === 0) return exhibitions;
+  return exhibitions.filter(({ labels, venues }) => {
+    const text = normalize([labels, ...venues.map((v) => v.labels)].flatMap((l) => Object.values(l)).join(" "));
+    return tokens.every((token) => text.includes(token));
+  });
+}

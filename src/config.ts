@@ -1,0 +1,17 @@
+/** The only place where the (provisional) name and tagline are defined. */
+export const APP_NAME = "Déjà Art";
+export const APP_TAGLINE = "Wo war das noch mal?";
+
+export const SPARQL_ENDPOINT = "https://query.wikidata.org/sparql";
+export const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
+/** Where Commons serves pictures from. */
+export const PICTURE_ORIGINS = ["https://upload.wikimedia.org", "https://thumb.wikimedia.org"];
+export const WIKIDATA_ENTITY_URL = "https://www.wikidata.org/wiki/";
+
+export const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Nearby search: first radius, and the wider one offered afterwards. */
+export const NEARBY_RADII_KM = [15, 50] as const;
+
+/** Shortcuts below the empty search field. */
+export const MAX_RECENT_CITIES = 5;

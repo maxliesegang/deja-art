@@ -1,0 +1,213 @@
+import { describe, expect, it } from "vitest";
+import { createBackup, parseBackup } from "../../src/domain/backup";
+import { usefulDescription } from "../../src/domain/description";
+import { filterExhibitions, groupByPhase, rankMatches } from "../../src/domain/exhibitions";
+import { compareNewestFirst, formatFuzzyDate, fromWikidataTime, isValidFuzzyDate } from "../../src/domain/fuzzyDate";
+import { COARSENING_ERROR_KM, coarsen, distanceKm } from "../../src/domain/geo";
+import { pickLabel } from "../../src/domain/labels";
+import { findOverlap } from "../../src/domain/overlap";
+import { search } from "../../src/domain/search";
+import { groupByVisits } from "../../src/domain/sightings";
+import { normalize } from "../../src/domain/text";
+import { creator, date, exhibition, sample, visit } from "./fixtures";
+
+const ids = (items: { id: string }[]) => items.map(({ id }) => id);
+
+describe("normalize", () => {
+  it.each([
+    ["Cézanne, Paul", "cezanne paul"], ["Straße", "strasse"], ["Ødegård", "odegard"], ["  L’Œuvre! ", "l oeuvre"],
+  ])("%s", (input, expected) => expect(normalize(input)).toBe(expected));
+});
+
+describe("search", () => {
+  it("finds a work by title in any language, with all visits newest first", () => {
+    for (const query of ["apfelkorb", "PANIER DE POMMES", "basket of apples"]) {
+      const { works } = search(query, sample());
+      expect(ids(works.map((hit) => hit.work))).toEqual(["Q11"]);
+      expect(ids(works[0]!.visits)).toEqual(["v2", "v1"]);
+    }
+  });
+
+  it("finds a creator without accents and lists the recorded works", () => {
+    const result = search("cezanne", sample());
+    expect(result.works).toEqual([]);
+    expect(result.creators).toHaveLength(1);
+    expect(ids(result.creators[0]!.works.map((hit) => hit.work)).sort()).toEqual(["Q11", "Q12"]);
+    expect(result.creators[0]!.visitsWithoutWorks).toEqual([]);
+  });
+
+  it("finds creators by alias", () => {
+    expect(search("milla", sample()).creators[0]!.creator.id).toBe("Q22");
+  });
+
+  it("finds a creator who was represented without recorded works", () => {
+    const [hit] = search("ohnewerk", sample()).creators;
+    expect(hit!.works).toEqual([]);
+    expect(ids(hit!.visitsWithoutWorks)).toEqual(["v2", "v3"]);
+  });
+
+  it("finds nothing", () => {
+    expect(search("rembrandt", sample())).toEqual({ works: [], creators: [], partial: false });
+  });
+
+  it("combines name and title", () => {
+    expect(ids(search("cezanne badende", sample()).works.map((hit) => hit.work))).toEqual(["Q12"]);
+  });
+
+  it("falls back to the creator if the title is unknown", () => {
+    const result = search("Cézanne Kartenspieler", sample());
+    expect(result.partial).toBe(true);
+    expect(result.creators[0]!.creator.id).toBe("Q21");
+  });
+
+  it("ignores queries that are too short", () => {
+    expect(search("c", sample()).creators).toEqual([]);
+  });
+
+  it("does not treat 'anonymous' as one creator", () => {
+    expect(search("anonym", sample()).creators).toEqual([]);
+  });
+});
+
+it("groups what was seen on the same visits, in the given order", () => {
+  const [a, b] = [visit("v1", "Q1", "2024-03"), visit("v2", "Q2", "2026-03-14")];
+  const groups = groupByVisits([{ id: "x", visits: [a, b] }, { id: "y", visits: [b] }, { id: "z", visits: [a, b] }]);
+  expect(groups.map(({ visits, items }) => [ids(visits), ids(items)])).toEqual([[["v1", "v2"], ["x", "z"]], [["v2"], ["y"]]]);
+});
+
+describe("findOverlap", () => {
+  it("reports shared works and creators, but not the exhibition's own visits", () => {
+    const lib = sample();
+    lib.visits.push(visit("again", "Q1", "2025-01-01"));
+    const overlap = findOverlap(lib.exhibitions.get("Q1")!, lib);
+    expect(overlap.works.map(({ work, visits }) => [work.id, ids(visits)])).toEqual([["Q11", ["v2"]]]);
+    expect(overlap.creators.map(({ creator: c, visits }) => [c.id, ids(visits)])).toEqual([["Q21", ["v2"]]]);
+  });
+
+  it("is empty if only this exhibition was visited", () => {
+    const lib = sample();
+    lib.visits = [visit("v1", "Q1", "2024")];
+    expect(findOverlap(lib.exhibitions.get("Q1")!, lib)).toEqual({ works: [], creators: [] });
+  });
+
+  it("ignores anonymous works' creator", () => {
+    const lib = sample();
+    lib.creators.set("Q4233718", creator("Q4233718", "Anonym"));
+    expect(findOverlap(exhibition("Q9", { creatorIds: ["Q4233718"] }), lib).creators).toEqual([]);
+  });
+});
+
+describe("dates", () => {
+  it.each([
+    [11, { value: "1890-01-01", precision: "day" }],
+    [10, { value: "1890-01", precision: "month" }],
+    [9, { value: "1890", precision: "year" }],
+    [8, { value: "1890", precision: "decade" }],
+    [7, { value: "1801", precision: "century" }],
+    [6, { value: null, precision: "unknown" }],
+  ])("keeps Wikidata precision %i", (precision, expected) => {
+    expect(fromWikidataTime("1890-01-01T00:00:00Z", precision)).toEqual(expected);
+  });
+
+  it("puts 1900 in the 19th century and leaves BCE unknown", () => {
+    expect(fromWikidataTime("1900-01-01T00:00:00Z", 7).value).toBe("1801");
+    expect(fromWikidataTime("-0500-01-01T00:00:00Z", 9).value).toBeNull();
+  });
+
+  it("never shows an invented day", () => {
+    expect(formatFuzzyDate(date("2026-03"), "de")).toBe("März 2026");
+    expect(formatFuzzyDate(date("2026"), "de")).toBe("2026");
+    expect(formatFuzzyDate(date("2026-03-14"), "fr")).toBe("14 mars 2026");
+  });
+
+  it("validates", () => {
+    expect(isValidFuzzyDate(date("2024-02-29"))).toBe(true);
+    expect(isValidFuzzyDate(date("2023-02-29"))).toBe(false);
+    expect(isValidFuzzyDate({ value: "2023", precision: "day" })).toBe(false);
+    expect(isValidFuzzyDate({ value: "2023-13", precision: "month" })).toBe(false);
+  });
+
+  it("sorts unknown dates last", () => {
+    expect([null, "2024", "2026-01-05"].map(date).sort(compareNewestFirst).map((d) => d.value))
+      .toEqual(["2026-01-05", "2024", null]);
+  });
+});
+
+describe("exhibition list", () => {
+  const list = [
+    exhibition("Q1", { start: date("2020-01-01"), end: date("2020-05-01") }),
+    exhibition("Q2", { start: date("2026-01-01"), end: date("2026-12-31") }),
+    exhibition("Q3", { start: date("2023"), end: date("2024") }),
+    exhibition("Q4", { start: date("2027-01-01"), end: date("2027-02-01") }),
+    exhibition("Q5"),
+    exhibition("Q6", { start: date("2019-01-01"), labels: { de: "Tizian" }, venues: [{ id: "Q9", labels: { de: "Städel" } }] }),
+  ];
+  it("shows running first, then upcoming, past by date, undated", () => {
+    expect(groupByPhase(list, "2026-06-01").map(({ phase, items }) => [phase, ids(items)])).toEqual([
+      ["running", ["Q2"]], ["upcoming", ["Q4"]], ["past", ["Q3", "Q1", "Q6"]], ["undated", ["Q5"]],
+    ]);
+  });
+  it("filters by title and museum without accents", () => {
+    expect(ids(filterExhibitions(list, "stadel tiz"))).toEqual(["Q6"]);
+  });
+});
+
+describe("labels", () => {
+  it("prefers the language, then the default for all, then anything", () => {
+    expect(pickLabel({ en: "a", mul: "b", it: "c" }, "it")).toBe("c");
+    expect(pickLabel({ en: "a", mul: "b" }, "it")).toBe("b");
+    expect(pickLabel({ nl: "d" }, "de")).toBe("d");
+    expect(pickLabel({}, "de")).toBeNull();
+  });
+});
+
+describe("geo", () => {
+  it("coarsens within the assumed error", () => {
+    const zkm = { lat: 49.0011, lon: 8.3835 };
+    expect(coarsen(zkm)).toEqual({ lat: 49, lon: 8.4 });
+    for (const lat of [0.05, 0.149, 49.05, 60.0499]) {
+      const position = { lat, lon: 8.0499 };
+      expect(distanceKm(position, coarsen(position))).toBeLessThan(COARSENING_ERROR_KM);
+    }
+  });
+});
+
+describe("backup", () => {
+  const visits = [visit("a", "Q1", "2026-03"), visit("b", "Q2", null)];
+  const file = () => JSON.parse(JSON.stringify(createBackup(visits, "2026-01-01T00:00:00.000Z")));
+  it("round-trips", () => expect(parseBackup(JSON.stringify(file()))).toEqual({ ok: true, visits }));
+  it("rejects other files, newer versions and broken visits", () => {
+    expect(parseBackup("nope")).toEqual({ ok: false, reason: "not-a-backup" });
+    expect(parseBackup("[]")).toEqual({ ok: false, reason: "not-a-backup" });
+    expect(parseBackup(JSON.stringify({ ...file(), version: 2 }))).toEqual({ ok: false, reason: "newer-version" });
+    const broken = file();
+    broken.visits[1].exhibitionId = "javascript:alert(1)";
+    expect(parseBackup(JSON.stringify(broken))).toEqual({ ok: false, reason: "invalid-visit" });
+  });
+  it("drops unknown fields", () => {
+    const extra = file();
+    extra.visits[0].evil = true;
+    expect(parseBackup(JSON.stringify(extra))).toEqual({ ok: true, visits });
+  });
+});
+
+it("shows a description only if it says something new", () => {
+  const zkm = "ZKM | Zentrum für Kunst und Medien Karlsruhe";
+  for (const text of [
+    undefined, "Kunstausstellung", "exhibition", "exposition d'art", "Ausstellung im Städel 2013/14",
+    "Kunstausstellung im ZKM in Karlsruhe", "Kunstausstellung im Zentrum für Kunst und Medien, Karlsruhe",
+  ]) expect(usefulDescription(text, ["Titel", zkm]), text).toBeNull();
+  const text = "Ausstellung aus dem Jahr 2008, die sich dem Mythos des Marsyas widmete";
+  expect(usefulDescription(text, ["Titel", zkm])).toBe(text);
+});
+
+it("lists hits in the title before merely related ones, newest first", () => {
+  const list = [
+    exhibition("Q1", { labels: { de: "Etwas anderes" }, start: date("2024") }),
+    exhibition("Q2", { labels: { de: "Monet früh" }, start: date("2001") }),
+    exhibition("Q3", { labels: { fr: "Monet" }, start: date("2020") }),
+  ];
+  const { direct, other } = rankMatches(list, "monet");
+  expect(direct.map(({ id }) => id)).toEqual(["Q3", "Q2"]);
+  expect(other.map(({ id }) => id)).toEqual(["Q1"]);
+});

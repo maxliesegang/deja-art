@@ -1,0 +1,383 @@
+import { ArrowLeftIcon, ArrowSquareOutIcon, CaretRightIcon, MapPinIcon, PencilSimpleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { useState, type ReactNode } from "react";
+import {
+  Button, Dialog, Heading, Input, Label, Modal, ModalOverlay, SearchField,
+} from "react-aria-components";
+import { isIdentifiable } from "../domain/sightings";
+import {
+  LANGUAGES, type Creator, type ExhibitionBase, type FuzzyDate, type Info, type Lang, type Named, type Picture,
+  type Qid, type Visit, type Work,
+} from "../domain/types";
+import { WIKIDATA_ENTITY_URL } from "../config";
+import { messages } from "../i18n";
+import { useApp } from "./context";
+import { CreditedPicture } from "./CreditedPicture";
+import { paths } from "./router";
+
+/** Stable colour per exhibition, so a visit is recognisable wherever it appears. */
+export const stickerColor = (id: Qid): `hue-${number}` => `hue-${Number(id.slice(1)) % 6}`;
+
+/**
+ * The field every page starts with. Yellow for the four main pages, the sticker's colour for an exhibition,
+ * neutral for places and people.
+ */
+export function PageHead({ title, tone, back, children }: {
+  /** Undefined while the name is not known yet. */
+  title: string | undefined;
+  tone: "brand" | "neutral" | `hue-${number}`;
+  back?: boolean | (() => void);
+  children?: ReactNode;
+}) {
+  const { t } = useApp();
+  return (
+    <header className={`head ${tone}`}>
+      {back && <BackButton onPress={back === true ? undefined : back} />}
+      <h1 tabIndex={-1}>{title ?? t.common.loading}</h1>
+      {children}
+    </header>
+  );
+}
+
+/** A section's heading, with the number of entries if there are any. */
+export function SectionTitle({ count, children }: { count?: number; children: ReactNode }) {
+  const { lang } = useApp();
+  return <h2>{children}{count ? <> <span className="count">{count.toLocaleString(lang)}</span></> : null}</h2>;
+}
+
+function stickerText({ value, precision }: FuzzyDate, lang: Lang): [string, string] {
+  if (value === null) return ["", "?"];
+  const [year = "", month = "1", day = ""] = value.split("-");
+  if (precision === "year") return ["", year];
+  const name = new Intl.DateTimeFormat(lang, { month: "short", timeZone: "UTC" })
+    .format(new Date(Date.UTC(2000, Number(month) - 1, 1)))
+    .replace(".", "");
+  return [precision === "day" ? `${Number(day)} ${name}` : name, year];
+}
+
+/** The admission sticker. Decorative: the date is always written out next to it. */
+export function Sticker({ id, date, large }: { id: Qid; date: FuzzyDate; large?: boolean }) {
+  const { lang } = useApp();
+  const [top, bottom] = stickerText(date, lang);
+  // Slightly crooked, like stuck on by hand.
+  const tilt = (Number(id.slice(1)) % 5) * 4 - 8;
+  return (
+    <span
+      className={`sticker ${stickerColor(id)} ${large ? "large" : ""}`}
+      style={{ rotate: `${tilt}deg` }}
+      aria-hidden="true"
+    >
+      {top && <span>{top}</span>}
+      <strong>{bottom}</strong>
+    </span>
+  );
+}
+
+/** Links to the visited exhibitions. The date and the museum come first: they answer "where was that?". */
+export function VisitLinks({ visits }: { visits: Visit[] }) {
+  const { library, format } = useApp();
+  return (
+    <ul>
+      {visits.map((visit) => {
+        const { title, venue, date } = format.visit(visit, library);
+        return (
+          <li key={visit.id}>
+            <a className="row" href={paths.exhibition(visit.exhibitionId)}>
+              <Sticker id={visit.exhibitionId} date={visit.date} />
+              <span className="row-text">
+                <span className="row-title">{venue ? `${date}, ${venue}` : date}</span>
+                <span>{title}</span>
+              </span>
+              <CaretRightIcon size={20} aria-hidden="true" />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** A work looks the same in every list. */
+export function WorkItem({ work, creators, picture, collections, heading: Title = "h3" }: {
+  work: Work;
+  /** Null if the page or card already names the artist. */
+  creators: Map<Qid, Creator> | Creator[] | null;
+  picture?: Picture | null;
+  collections?: boolean;
+  heading?: "h3" | "h4";
+}) {
+  const { format } = useApp();
+  const details = [creators && format.creators(work, creators), format.inception(work.inception)].filter(Boolean).join(", ");
+  return (
+    <li className="work">
+      <CreditedPicture picture={picture} alt={format.name(work)}>
+        <Title>{format.name(work)}</Title>
+        {details && <p>{details}</p>}
+        {collections && work.collections.length > 0 && <p className="muted">{format.names(work.collections)}</p>}
+      </CreditedPicture>
+    </li>
+  );
+}
+
+export function EditButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { t } = useApp();
+  return (
+    <Button className="icon-button" aria-label={`${t.history.edit}: ${label}`} onPress={onPress}>
+      <PencilSimpleIcon size={22} aria-hidden="true" />
+    </Button>
+  );
+}
+
+export function PlaceRow({ href, title, detail, end, icon }: {
+  href: string;
+  title: string;
+  detail?: string | null;
+  end?: ReactNode;
+  icon?: boolean;
+}) {
+  return (
+    <a className="row" href={href}>
+      {icon && <MapPinIcon size={24} aria-hidden="true" />}
+      <span className="row-text">
+        <span className="row-title">{title}</span>
+        {detail && <span className="muted">{detail}</span>}
+      </span>
+      {end}
+      <CaretRightIcon size={20} aria-hidden="true" />
+    </a>
+  );
+}
+
+export function ExhibitionRow({ exhibition, at, onOpen }: {
+  exhibition: ExhibitionBase;
+  /** The museum whose page this is; its name is not repeated. */
+  at?: Qid;
+  onOpen?: (exhibition: ExhibitionBase) => void;
+}) {
+  const { library, format, t } = useApp();
+  const visit = library?.visits.find(({ exhibitionId }) => exhibitionId === exhibition.id);
+  const period = format.period(exhibition.start, exhibition.end);
+  const onlyHere = exhibition.venues.length === 1 && exhibition.venues[0]?.id === at;
+  return (
+    <li>
+      <a className="row" href={paths.exhibition(exhibition.id)} onClick={() => onOpen?.(exhibition)}>
+        <span className="row-text">
+          <span className="row-title">{format.name(exhibition)}</span>
+          {!onlyHere && (
+            <span>{exhibition.venues.length ? format.names(exhibition.venues) : t.common.unknownVenue}</span>
+          )}
+          {period && <span className="muted">{period}</span>}
+          {visit && <span className="visually-hidden">{t.exhibitions.visited}</span>}
+        </span>
+        {visit ? (
+          <Sticker id={exhibition.id} date={visit.date} />
+        ) : (
+          <CaretRightIcon size={20} aria-hidden="true" />
+        )}
+      </a>
+    </li>
+  );
+}
+
+/** Leads to the artist's page. "Anonymous" has none. */
+export function ArtistRow({ artist }: { artist: Named }) {
+  const { format } = useApp();
+  const name = <span className="row-title">{format.name(artist)}</span>;
+  return isIdentifiable(artist.id)
+    ? <a className="row" href={paths.artist(artist.id)}>{name}<CaretRightIcon size={20} aria-hidden="true" /></a>
+    : <span className="row">{name}</span>;
+}
+
+function BackButton({ onPress }: { onPress?: () => void }) {
+  const { t } = useApp();
+  return (
+    <Button
+      className="back"
+      onPress={onPress ?? (() => (history.length > 1 ? history.back() : location.assign(paths.exhibitions)))}
+    >
+      <ArrowLeftIcon size={20} aria-hidden="true" /> {t.exhibition.back}
+    </Button>
+  );
+}
+
+export function ExternalLink({ href, hrefLang, children }: { href: string; hrefLang?: string; children: ReactNode }) {
+  return (
+    <a className="external" href={href} hrefLang={hrefLang} target="_blank" rel="noreferrer">
+      {children}<ArrowSquareOutIcon size={18} aria-hidden="true" />
+    </a>
+  );
+}
+
+/** Where the data comes from, how old it is, and a way to refresh it. */
+export function SourceFoot({ id, updatedAt, running, onReload }: {
+  id: Qid;
+  updatedAt: string | null | undefined;
+  running: boolean;
+  onReload: () => void;
+}) {
+  const { t, format } = useApp();
+  return (
+    <footer className="source">
+      <p className="muted" role="status">
+        {running ? t.exhibition.updating : updatedAt && t.exhibition.lastUpdated(format.timestamp(updatedAt))}
+      </p>
+      <div className="actions">
+        <Button className="button small" isDisabled={running} onPress={onReload}>{t.exhibition.reload}</Button>
+        <ExternalLink href={WIKIDATA_ENTITY_URL + id}>{t.exhibition.openWikidata}</ExternalLink>
+      </div>
+    </footer>
+  );
+}
+
+/** Links to the official page and Wikipedia, as far as they are recorded. */
+export function InfoLinks({ info, website }: { info: Info; website?: string }) {
+  const { t, lang } = useApp();
+  const article = [lang, "en" as const, ...LANGUAGES].find((code) => info.wikipedia[code]);
+  const more = info.website ? null : info.describedAt;
+  if (!info.website && !more && !article) return null;
+  return (
+    <p className="links">
+      {info.website && <ExternalLink href={info.website}>{website ?? t.links.website}</ExternalLink>}
+      {more && (
+        <ExternalLink href={more}>{t.links.moreAt(new URL(more).hostname.replace(/^www\./, ""))}</ExternalLink>
+      )}
+      {article && (
+        <ExternalLink href={info.wikipedia[article]!} hrefLang={article}>
+          {article === lang ? "Wikipedia" : `Wikipedia (${messages[article].languageName})`}
+        </ExternalLink>
+      )}
+    </p>
+  );
+}
+
+/** Whoever wants more than the start of a list should not have to tap often. */
+const MORE_AT_ONCE = 20;
+
+/** Long lists start short and grow on demand. */
+export function MoreList<T>({ items, step = 30, className, children }: {
+  items: T[];
+  step?: number;
+  className?: string;
+  children: (item: T) => ReactNode;
+}) {
+  const { t } = useApp();
+  const [limit, setLimit] = useState(step);
+  const rest = items.length - limit;
+  const next = Math.max(step, MORE_AT_ONCE);
+  return (
+    <>
+      <ul className={className}>{items.slice(0, limit).map(children)}</ul>
+      {rest > 0 && (
+        <Button className="button quiet more" onPress={() => setLimit(limit + next)}>
+          {t.common.showMore(Math.min(rest, next))}
+        </Button>
+      )}
+    </>
+  );
+}
+
+export function Notice({ children, onRetry, tone = "info" }: {
+  children: ReactNode;
+  onRetry?: () => void;
+  tone?: "info" | "error";
+}) {
+  const { t } = useApp();
+  return (
+    <div className={`notice ${tone}`} role={tone === "error" ? "alert" : "status"}>
+      {tone === "error" && <WarningCircleIcon size={24} weight="fill" aria-hidden="true" />}
+      <div>
+        <p>{children}</p>
+        {onRetry && <Button className="button small" onPress={onRetry}>{t.common.retry}</Button>}
+      </div>
+    </div>
+  );
+}
+
+export const Loading = ({ children }: { children?: ReactNode }) => {
+  const { t } = useApp();
+  return <p className="loading" role="status">{children ?? t.common.loading}</p>;
+};
+
+export function SearchInput({ label, placeholder, value, onChange, onSubmit, big, autoFocus }: {
+  label: string;
+  placeholder?: string;
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit?: (value: string) => void;
+  big?: boolean;
+  autoFocus?: boolean;
+}) {
+  return (
+    <SearchField
+      className={big ? "search big" : "search"}
+      value={value}
+      onChange={onChange}
+      onSubmit={onSubmit}
+      autoFocus={autoFocus}
+    >
+      <Label>{label}</Label>
+      <div className="search-box">
+        <Input placeholder={placeholder} autoComplete="off" autoCorrect="off" spellCheck="false" enterKeyHint="search" />
+        <Button className="icon-button clear"><XIcon size={20} aria-hidden="true" /></Button>
+      </div>
+    </SearchField>
+  );
+}
+
+export function Sheet({ title, isOpen, onClose, alert, children }: {
+  title: string;
+  isOpen: boolean;
+  onClose: () => void;
+  alert?: boolean;
+  children: ReactNode;
+}) {
+  const { t } = useApp();
+  return (
+    <ModalOverlay
+      className="overlay"
+      isOpen={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      isDismissable={!alert}
+    >
+      <Modal className="sheet">
+        <Dialog role={alert ? "alertdialog" : "dialog"}>
+          <header>
+            <Heading slot="title">{title}</Heading>
+            <Button className="icon-button" onPress={onClose} aria-label={t.common.close}>
+              <XIcon size={22} aria-hidden="true" />
+            </Button>
+          </header>
+          {children}
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+}
+
+export function Confirm({ title, text, isOpen, onClose, onConfirm }: {
+  title: string;
+  text: string;
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useApp();
+  return (
+    <Sheet title={title} isOpen={isOpen} onClose={onClose} alert>
+      <p>{text}</p>
+      <div className="actions end">
+        <Button className="button quiet" autoFocus onPress={onClose}>{t.common.cancel}</Button>
+        <Button className="button danger" onPress={() => { onConfirm(); onClose(); }}>{t.common.delete}</Button>
+      </div>
+    </Sheet>
+  );
+}
+
+export function EmptyState({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <div className="empty">
+      <span className="sticker large blank" aria-hidden="true"><strong>?</strong></span>
+      {title && <h2>{title}</h2>}
+      {children}
+    </div>
+  );
+}

@@ -1,0 +1,45 @@
+# Déjà Art (working title)
+
+A PWA that tells you where you have seen an artwork before. Exhibitions, works and names come live from Wikidata. Your visits stay on your device.
+
+## Development
+
+```sh
+npm install
+npm run dev        # dev server
+npm test           # unit tests (Vitest)
+npx playwright install chromium webkit   # once
+npm run test:e2e   # main flows against the real build, with Wikidata mocked
+npm run build      # static build in dist/
+```
+
+Upload the contents of `dist/` to any web host; a subfolder works too. HTTPS is required for installation, offline use and location. Routing needs no server rules.
+
+## Structure
+
+| Folder | Purpose |
+|---|---|
+| `src/config.ts` | Name, tagline, limits |
+| `src/domain` | Data model, search, matching, dates, export: pure functions |
+| `src/wikidata` | Queries, network, parsing; pictures from Wikimedia Commons |
+| `src/storage` | IndexedDB; visits are kept apart from the cache |
+| `src/services` | Refreshing, saving visits, device features |
+| `src/i18n` | One file per language: de, en, fr, it, es |
+| `src/ui` | Interface |
+
+## Decisions
+
+- **One search field, no city setting:** It finds exhibitions, people, museums and cities worldwide. Recently opened cities appear as shortcuts.
+- **Exact first, then tolerant:** If a search finds no museum or exhibition, a second round allows typing errors and extra words ("lousiana museum in kobenhaven") and says that nothing matched exactly. See `src/domain/query.ts`.
+- **Extra details only if they say something:** Links, subjects and curators appear once recorded. `src/domain/description.ts` hides descriptions such as "art exhibition at ZKM".
+- **Names instead of `title`:** Names are stored per language (`labels`), so the interface language can change offline. `inception` also allows decades and centuries.
+- **Artist page:** Separates what was recorded in visited exhibitions from the rest of the artist's work.
+- **Pictures:** Always credited with licence and, if known, author. Files without a stated licence are skipped. Work lists load thumbnails when an exhibition is opened. If Commons is down, everything else still works.
+- **Wikidata library:** `wikibase-sdk` is widely used but not an official Wikimedia package. The official `@wmde/wikibase-rest-api` only reads single entries and cannot find works by exhibition.
+- **Design system:** One page head, one kind of row, one way to show a work. The rules are at the top of `src/ui/styles.css`.
+- **Seen before:** Grouped by visit, so an exhibition is named once with its works below. The search shows no pictures, because loading them would tell Wikimedia what was searched for.
+- **Controls:** React Aria Components for dialogs, selection and keyboard use. Styles are in `src/ui/styles.css`.
+- **Network:** The build sets a Content Security Policy that allows only the app's own host, `query.wikidata.org` and Wikimedia Commons.
+- **Not shown:** Art auctions and permanent exhibitions, although Wikidata lists them as subclasses of exhibition.
+
+See [docs/data-check.md](docs/data-check.md) for what Wikidata covers.

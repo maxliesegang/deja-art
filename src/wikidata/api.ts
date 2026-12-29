@@ -1,0 +1,316 @@
+import { COARSENING_ERROR_KM, coarsen, distanceKm, type Position } from "../domain/geo";
+import { similarity, splitQuery, type QueryParts } from "../domain/query";
+import { tokenize } from "../domain/text";
+import type {
+  Artist, Creator, Exhibition, ExhibitionBase, Info, Labels, Lang, Named, PlaceKind, Qid, Work,
+} from "../domain/types";
+import { sparql } from "./client";
+import { fetchPictures } from "./commons";
+import {
+  emptyInfo, parseCreators, parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseResolved,
+  parseWorks, qidOf, timeOf, type Names, type RawInfo,
+} from "./parse";
+import * as q from "./queries";
+
+const LABEL_CHUNK = 250;
+const MAX_PICTURED_WORKS = 24;
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const result: T[][] = [];
+  for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
+  return result;
+}
+
+type NameLookup = (id: Qid) => Names;
+
+async function fetchNames(ids: Iterable<Qid>): Promise<NameLookup> {
+  const unique = [...new Set(ids)];
+  const load = async (query: (ids: Qid[]) => string, list: Qid[]) =>
+    parseLabels((await Promise.all(chunk(list, LABEL_CHUNK).map((part) => sparql(query(part))))).flat());
+  const names = await load(q.labelsQuery, unique);
+  const unnamed = unique.filter((id) => Object.keys(names.get(id)?.labels ?? {}).length === 0);
+  for (const [id, found] of await load(q.anyLabelQuery, unnamed)) {
+    names.set(id, { labels: found.labels, all: [...new Set([...(names.get(id)?.all ?? []), ...found.all])] });
+  }
+  return (id) => names.get(id) ?? { labels: {}, all: [] };
+}
+
+const named = (id: Qid, names: NameLookup): Named => ({ id, labels: names(id).labels });
+
+async function fetchBases(selection: string): Promise<ExhibitionBase[]> {
+  const raw = parseExhibitions(await sparql(q.exhibitionsQuery(selection)));
+  const names = await fetchNames(raw.flatMap((ex) => [ex.id, ...ex.venueIds]));
+  return raw.map(({ venueIds, ...ex }) => ({
+    ...ex,
+    labels: names(ex.id).labels,
+    venues: venueIds.map((id) => named(id, names)),
+  }));
+}
+
+async function fetchInfo(ids: Iterable<Qid>): Promise<Map<Qid, RawInfo>> {
+  const parts = chunk([...new Set(ids)], LABEL_CHUNK).map((part) => sparql(q.infoQuery(part)));
+  return parseInfo((await Promise.all(parts)).flat());
+}
+
+/** Without the raw IDs, which are stored as names instead. */
+const plainInfo = (raw: RawInfo | undefined): Info => {
+  if (!raw) return emptyInfo();
+  const { descriptions, website, describedAt, wikipedia } = raw;
+  return { descriptions, website, describedAt, wikipedia };
+};
+
+export interface PlaceDetails {
+  labels: Labels;
+  info: Info;
+  exhibitions: ExhibitionBase[];
+}
+
+export async function fetchPlace(kind: PlaceKind, id: Qid): Promise<PlaceDetails> {
+  const [exhibitions, names, info] = await Promise.all([
+    fetchBases(kind === "city" ? q.inCity(id) : q.atVenue(id)),
+    fetchNames([id]),
+    kind === "museum" ? fetchInfo([id]) : new Map<Qid, RawInfo>(),
+  ]);
+  return { labels: names(id).labels, info: plainInfo(info.get(id)), exhibitions };
+}
+
+export interface CityMatch extends Named {
+  description: string | null;
+}
+
+export interface MuseumMatch extends Named {
+  exhibitionCount: number;
+}
+
+async function searchCities(texts: string[], lang: Lang, fuzzy: boolean): Promise<CityMatch[]> {
+  const rows = await sparql(q.citiesQuery(texts, lang));
+  const found = rows.flatMap((row) => {
+    const id = qidOf(row, "city");
+    return id ? [{ id, description: row.cityDescription?.value ?? null }] : [];
+  });
+  const names = await fetchNames(found.map(({ id }) => id));
+  // Wikidata also matches beginnings: "Richter" is not a search for Richterswil.
+  return found
+    .filter(({ id }) => texts.some((text) => {
+      const wanted = tokenize(text);
+      const { matched, errors } = similarity(wanted, names(id).all);
+      return matched === wanted.length && (fuzzy || errors === 0);
+    }))
+    .slice(0, 3)
+    .map((city) => ({ ...city, labels: names(city.id).labels }));
+}
+
+async function fetchMuseums(query: string): Promise<(MuseumMatch & { names: string[] })[]> {
+  const found = (await sparql(query)).flatMap((row) => {
+    const id = qidOf(row, "venue");
+    return id ? [{ id, exhibitionCount: Number(row.count?.value ?? 0) }] : [];
+  });
+  const names = await fetchNames(found.map(({ id }) => id));
+  return found.map((museum) => ({ ...museum, labels: names(museum.id).labels, names: names(museum.id).all }));
+}
+
+const withoutNames = ({ id, labels, exhibitionCount }: MuseumMatch): MuseumMatch => ({ id, labels, exhibitionCount });
+
+async function searchSimilarMuseums({ subject, distinctive }: QueryParts): Promise<MuseumMatch[]> {
+  const rated = (await fetchMuseums(q.similarMuseumsQuery(subject)))
+    .map((museum) => ({ museum, ...similarity(distinctive, museum.names) }));
+  const best = Math.max(1, ...rated.map(({ matched }) => matched));
+  return rated
+    .filter(({ matched }) => matched === best)
+    .sort((a, b) => a.errors - b.errors || b.museum.exhibitionCount - a.museum.exhibitionCount)
+    .slice(0, 8)
+    .map(({ museum }) => withoutNames(museum));
+}
+
+export interface SearchResults {
+  cities: CityMatch[];
+  museums: MuseumMatch[];
+  exhibitions: ExhibitionBase[];
+  /** Nothing matched exactly, so these only resemble the search. */
+  similar: boolean;
+  /** Set if a part failed; the other parts are still useful. */
+  error: unknown;
+}
+
+/** Only fails if nothing at all came back. */
+async function collect(
+  similar: boolean, parts: [Promise<CityMatch[]>, Promise<MuseumMatch[]>, Promise<ExhibitionBase[]>],
+): Promise<SearchResults> {
+  const [cities, museums, exhibitions] = await Promise.allSettled(parts);
+  const failed = [cities, museums, exhibitions].filter((part) => part.status === "rejected");
+  if (failed.length === 3) throw failed[0]!.reason;
+  const value = <T>(part: PromiseSettledResult<T[]>) => (part.status === "fulfilled" ? part.value : []);
+  return {
+    cities: value(cities), museums: value(museums), exhibitions: value(exhibitions), similar,
+    error: failed[0]?.reason ?? null,
+  };
+}
+
+/** First takes the words as typed. If that leads nowhere, allows typing errors and words that do not fit. */
+export async function searchEverything(input: string, lang: Lang): Promise<SearchResults> {
+  const text = q.sanitizeSearch(input);
+  if (!text) return { cities: [], museums: [], exhibitions: [], similar: false, error: null };
+  const parts = splitQuery(text);
+  const { words, distinctive, place } = parts;
+
+  const exact = await collect(false, [
+    searchCities(place ? [text, place] : [text], lang, false),
+    fetchMuseums(q.museumsQuery(text, words, lang)).then((museums) => museums.map(withoutNames)),
+    fetchBases(q.matchingText(words)),
+  ]);
+  const found = exact.museums.length + exact.exhibitions.length > 0;
+  // In "louisiana museum in copenhagen" the city alone is not the answer.
+  const onlyCityWanted = exact.cities.length > 0 && !place;
+  if (found || onlyCityWanted || exact.error !== null) return exact;
+
+  try {
+    const similar = await collect(true, [
+      exact.cities.length > 0 ? Promise.resolve(exact.cities) : searchCities(place ? [place] : [...new Set([text, ...distinctive])], lang, true),
+      searchSimilarMuseums(parts),
+      fetchBases(q.matchingText(distinctive, true)),
+    ]);
+    // A city that was spelt correctly is not a mere resemblance.
+    const onlyExactCity = exact.cities.length > 0 && similar.museums.length + similar.exhibitions.length === 0;
+    return onlyExactCity ? { ...exact, error: similar.error } : similar;
+  } catch (error) {
+    return { ...exact, error };
+  }
+}
+
+export interface NearbyVenue extends Named {
+  distanceKm: number;
+  exhibitionCount: number;
+}
+
+/** Sends only the coarsened position; the exact distance is computed on the device. */
+export async function fetchNearbyVenues(position: Position, radiusKm: number): Promise<NearbyVenue[]> {
+  const rows = await sparql(q.nearbyVenuesQuery(coarsen(position), radiusKm + COARSENING_ERROR_KM));
+  const found = rows.flatMap((row) => {
+    const id = qidOf(row, "venue");
+    const location = parsePoint(row.location?.value);
+    if (!id || !location) return [];
+    const distance = distanceKm(position, location);
+    return distance <= radiusKm
+      ? [{ id, distanceKm: distance, exhibitionCount: Number(row.count?.value ?? 0) }]
+      : [];
+  });
+  const names = await fetchNames(found.map(({ id }) => id));
+  return found
+    .map((venue) => ({ ...venue, labels: names(venue.id).labels }))
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+export interface Details {
+  exhibitions: Exhibition[];
+  works: Work[];
+  creators: Creator[];
+  /** Merged entries: old id to new id. */
+  redirects: Map<Qid, Qid>;
+  /** Entries that no longer exist. */
+  missing: Set<Qid>;
+}
+
+export async function fetchDetails(requested: Qid[], now = new Date()): Promise<Details> {
+  const { redirects, missing } = parseResolved(await sparql(q.resolveQuery(requested)));
+  const ids = [...new Set(requested.map((id) => redirects.get(id) ?? id))].filter((id) => !missing.has(id));
+  if (ids.length === 0) return { exhibitions: [], works: [], creators: [], redirects, missing };
+
+  const [baseRows, workRows, creatorRows] = await Promise.all([
+    sparql(q.exhibitionsQuery(q.withIds(ids))),
+    sparql(q.worksQuery(ids)),
+    sparql(q.creatorsQuery(ids)),
+  ]);
+  const bases = parseExhibitions(baseRows);
+  const { works, byExhibition } = parseWorks(workRows);
+  const direct = parseCreators(creatorRows);
+
+  const creatorIds = new Set([
+    ...[...direct.values()].flat(),
+    ...[...works.values()].flatMap((work) => work.creatorIds),
+  ]);
+  const infos = await fetchInfo(bases.flatMap((ex) => [ex.id, ...ex.venueIds]));
+  const names = await fetchNames([
+    ...[...infos.values()].flatMap((info) => [...info.subjectIds, ...info.curatorIds]),
+    ...bases.flatMap((ex) => [ex.id, ...ex.venueIds]),
+    ...[...works.values()].flatMap((work) => [work.id, ...work.collectionIds]),
+    ...creatorIds,
+  ]);
+
+  return {
+    redirects,
+    missing,
+    exhibitions: bases.map(({ venueIds, ...ex }) => {
+      const workIds = byExhibition.get(ex.id) ?? [];
+      const info = infos.get(ex.id);
+      return {
+        ...ex,
+        labels: names(ex.id).labels,
+        venues: venueIds.map((id) => named(id, names)),
+        extra: {
+          info: plainInfo(info),
+          subjects: info?.subjectIds.map((id) => named(id, names)) ?? [],
+          curators: info?.curatorIds.map((id) => named(id, names)) ?? [],
+          venues: Object.fromEntries(venueIds.map((id) => [id, plainInfo(infos.get(id))])),
+        },
+        workIds,
+        creatorIds: [
+          ...new Set([
+            ...(direct.get(ex.id) ?? []),
+            ...workIds.flatMap((id) => works.get(id)?.creatorIds ?? []),
+          ]),
+        ],
+        detailsFetchedAt: now.toISOString(),
+      };
+    }),
+    works: [...works.values()].map(({ id, creatorIds: ids, collectionIds, inception, imageFile }) => ({
+      id,
+      labels: names(id).labels,
+      searchTitles: names(id).all,
+      creatorIds: ids,
+      inception,
+      imageFile,
+      collections: collectionIds.map((collection) => named(collection, names)),
+    })),
+    creators: [...creatorIds].map((id) => ({ id, labels: names(id).labels, searchNames: names(id).all })),
+  };
+}
+
+export type ArtistDetails = Omit<Artist, "exhibitionIds" | "fetchedAt"> & { exhibitions: ExhibitionBase[] };
+
+/** Null if the entry no longer exists. The returned id differs if it was merged into another one. */
+export async function fetchArtist(requested: Qid): Promise<ArtistDetails | null> {
+  const { redirects, missing } = parseResolved(await sparql(q.resolveQuery([requested])));
+  if (missing.has(requested)) return null;
+  const id = redirects.get(requested) ?? requested;
+
+  const loadWorks = async () => {
+    const raw = parsePicturedWorks(await sparql(q.picturedWorksQuery(id, MAX_PICTURED_WORKS)));
+    // A Commons outage must not take the page down.
+    const [names, pictures] = await Promise.all([
+      fetchNames([id, ...raw.map((work) => work.id)]),
+      fetchPictures(raw.map(({ file }) => file), 500).catch(() => null),
+    ]);
+    const works = raw.map(({ file, ...work }) => ({
+      ...work, labels: names(work.id).labels, picture: pictures?.get(file) ?? null,
+    }));
+    return {
+      labels: names(id).labels,
+      picturesFailed: pictures === null,
+      works: pictures ? works.filter(({ picture }) => picture) : works,
+    };
+  };
+  const [own, exhibitions, info, life, count] = await Promise.all([
+    loadWorks(),
+    fetchBases(q.withArtist(id)),
+    fetchInfo([id]),
+    sparql(q.lifeQuery(id)),
+    sparql(q.workCountQuery(id)),
+  ]);
+  return {
+    id, ...own, exhibitions,
+    info: plainInfo(info.get(id)),
+    birth: timeOf(life[0] ?? {}, "birth"),
+    death: timeOf(life[0] ?? {}, "death"),
+    workCount: Number(count[0]?.count?.value ?? 0),
+  };
+}

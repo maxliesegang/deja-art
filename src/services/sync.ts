@@ -1,0 +1,85 @@
+import { CACHE_MAX_AGE_MS } from "../config";
+import type { Artist, Exhibition, ExhibitionBase, PlaceKind, Qid } from "../domain/types";
+import { db, saveArtist, saveBases, saveDetails, savePlace } from "../storage/db";
+import { fetchArtist, fetchDetails, fetchPlace } from "../wikidata/api";
+import { fetchPictures, MAX_FILES } from "../wikidata/commons";
+
+const BATCH_SIZE = 10;
+
+export function isStale(fetchedAt: string | null | undefined, now = Date.now()): boolean {
+  return !fetchedAt || now - Date.parse(fetchedAt) > CACHE_MAX_AGE_MS;
+}
+
+/** Also true for entries stored before the app knew about links and descriptions. */
+export const needsDetails = (exhibition: Exhibition | null | undefined) =>
+  !exhibition?.extra || isStale(exhibition.detailsFetchedAt);
+
+/** Requests for the same thing share one promise. */
+const inFlight = new Map<string, Promise<unknown>>();
+function once<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const running = inFlight.get(key) as Promise<T> | undefined;
+  if (running) return running;
+  const promise = task().finally(() => inFlight.delete(key));
+  inFlight.set(key, promise);
+  return promise;
+}
+
+export type RefreshResult = { status: "ok"; id: Qid } | { status: "missing" };
+
+/** Cached data is only replaced after everything has arrived. */
+export function refreshExhibition(id: Qid): Promise<RefreshResult> {
+  return once(`exhibition:${id}`, async () => {
+    const details = await fetchDetails([id]);
+    await saveDetails(details);
+    const target = details.redirects.get(id) ?? id;
+    return details.exhibitions.some((ex) => ex.id === target)
+      ? { status: "ok", id: target }
+      : { status: "missing" };
+  });
+}
+
+export function refreshPlace(kind: PlaceKind, id: Qid): Promise<void> {
+  return once(`${kind}:${id}`, async () => savePlace(kind, id, await fetchPlace(kind, id)));
+}
+
+/** Also true if only the pictures failed last time. */
+export const needsArtist = (artist: Artist | null | undefined) =>
+  !artist || artist.picturesFailed || isStale(artist.fetchedAt);
+
+export function refreshArtist(id: Qid): Promise<RefreshResult> {
+  return once(`artist:${id}`, async () => {
+    const details = await fetchArtist(id);
+    if (!details) return { status: "missing" };
+    await saveArtist(details);
+    return { status: "ok", id: details.id };
+  });
+}
+
+/** Loads missing or outdated thumbnails. What has arrived is kept if a later part fails. */
+export function refreshThumbnails(files: string[]): Promise<void> {
+  return once(`thumbnails:${files.join("|")}`, async () => {
+    const cached = await db.thumbnails.bulkGet(files);
+    const stale = files.filter((_, i) => isStale(cached[i]?.fetchedAt));
+    for (let i = 0; i < stale.length; i += MAX_FILES) {
+      const part = stale.slice(i, i + MAX_FILES);
+      const pictures = await fetchPictures(part, 250);
+      const fetchedAt = new Date().toISOString();
+      await db.thumbnails.bulkPut(part.map((file) => ({ file, picture: pictures.get(file) ?? null, fetchedAt })));
+    }
+  });
+}
+
+/** Loads missing or outdated details of all visited exhibitions, e.g. after an import. */
+export function syncVisited(): Promise<void> {
+  return once("visited", async () => {
+    const ids = [...new Set((await db.visits.toArray()).map((visit) => visit.exhibitionId))];
+    const cached = await db.exhibitions.bulkGet(ids);
+    const stale = ids.filter((_, i) => needsDetails(cached[i]));
+    for (let i = 0; i < stale.length; i += BATCH_SIZE) {
+      await saveDetails(await fetchDetails(stale.slice(i, i + BATCH_SIZE)));
+    }
+  });
+}
+
+/** Makes a search result available on its own page right away. */
+export const rememberExhibition = (base: ExhibitionBase) => saveBases([base]);

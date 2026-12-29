@@ -1,0 +1,159 @@
+import type { BrowserContext } from "@playwright/test";
+
+// Invented sample data, for tests only.
+interface Entry { labels: Record<string, string>; aliases?: string[] }
+const names: Record<string, Entry> = {
+  Q100: { labels: { de: "Farbe im Test", en: "Colour under Test" } },
+  Q101: { labels: { nl: "Licht en Test" } },
+  Q102: { labels: { de: "Leere Ausstellung" } },
+  Q103: { labels: { de: "Wanderschau" } },
+  Q200: { labels: { de: "Testmuseum", fr: "Musée du test" } },
+  Q201: { labels: { de: "Zweites Haus" } },
+  Q300: { labels: { de: "Blaues Quadrat", fr: "Carré bleu" } },
+  Q301: { labels: { de: "Roter Kreis" } },
+  Q900: { labels: { de: "Teststadt", en: "Test City" } },
+  Q500: { labels: { de: "Farbenlehre" } },
+  Q400: { labels: { mul: "Zoé Prüfer" }, aliases: ["Z. Muster"] },
+  Q401: { labels: { de: "Ida Ohnewerk" } },
+  Q302: { labels: { de: "Grüne Linie" } },
+};
+const exhibitions: Record<string, { venues: string[]; start: string; end: string; works: string[]; creators: string[] }> = {
+  Q100: { venues: ["Q200"], start: "2020-01-01", end: "2099-12-31", works: ["Q300", "Q301"], creators: ["Q401"] },
+  Q101: { venues: ["Q201"], start: "2019-01-01", end: "2019-06-30", works: ["Q300"], creators: [] },
+  Q102: { venues: ["Q200"], start: "2018-01-01", end: "2018-06-30", works: [], creators: [] },
+  Q103: { venues: ["Q200", "Q201"], start: "2017-01-01", end: "2017-12-31", works: [], creators: [] },
+};
+
+const uri = (id: string) => ({ type: "uri", value: `http://www.wikidata.org/entity/${id}` });
+const lit = (value: string, lang?: string) => ({ type: "literal", value, ...(lang ? { "xml:lang": lang } : {}) });
+
+function answer(query: string): object[] {
+  const listed = (variable: string): string[] =>
+    new RegExp(`VALUES \\?${variable} \\{([^}]*)\\}`).exec(query)?.[1]?.match(/Q\d+/g) ?? [];
+  if (query.includes("owl:sameAs")) return listed("ex").map((id) => ({ ex: uri(id), statements: lit("5") }));
+  if (query.includes("P569")) {
+    return listed("ex").includes("Q400")
+      ? [{ birth: lit("1950-05-17T00:00:00Z"), birthPrecision: lit("11") }] : [];
+  }
+  if (query.includes("COUNT(DISTINCT ?work)")) return [{ count: lit(query.includes("wd:Q400 ") ? "7" : "0") }];
+  if (query.includes("?work ?image")) {
+    const file = (name: string) => ({ type: "uri", value: `http://commons.wikimedia.org/wiki/Special:FilePath/${name}` });
+    return query.includes("wd:Q400 ")
+      ? [{ work: uri("Q302"), image: file("Gr%C3%BCne%20Linie.png") }, { work: uri("Q301"), image: file("Ohne%20Lizenz.png") }]
+      : [];
+  }
+  if (query.includes("wdt:P10661 wd:Q400 ")) return exhibitionRows(["Q100", "Q101"]);
+  if (query.includes("wdt:P10661 wd:Q401 ")) return exhibitionRows(["Q100"]);
+  if (query.includes("wikibase:around")) {
+    return [{ venue: uri("Q200"), location: lit("Point(8.4 49.01)"), count: lit("3") }];
+  }
+  if (query.includes("?cityDescription")) {
+    return /mwapi:search "teststadt"/.test(query) ? [{ city: uri("Q900"), cityDescription: lit("erfundene Stadt") }] : [];
+  }
+  if (query.includes("COUNT(DISTINCT ?ex)")) {
+    return /mwapi:search "testmuseum"|srsearch "tesmuseum~/.test(query) ? [{ venue: uri("Q200"), count: lit("3") }] : [];
+  }
+  if (query.includes("schema:description")) {
+    const rows: Record<string, [string, object][]> = {
+      Q100: [
+        ["description", lit("Kunstausstellung im Testmuseum", "de")],
+        ["describedAt", { type: "uri", value: "https://www.testmuseum.example/farbe" }],
+        ["subject", uri("Q500")],
+      ],
+      Q101: [["description", lit("Ausstellung über Licht und erfundene Farben", "de")]],
+      Q200: [
+        ["description", lit("erfundenes Museum", "de")],
+        ["website", { type: "uri", value: "https://www.testmuseum.example/" }],
+        ["wikipedia", { type: "uri", value: "https://en.wikipedia.org/wiki/Testmuseum" }],
+      ],
+    };
+    return listed("item").flatMap((id) => (rows[id] ?? []).map(([kind, value]) => ({ item: uri(id), kind: lit(kind), value })));
+  }
+  if (query.includes("?item")) {
+    const all = !query.includes("LANG(?text)");
+    return listed("item").flatMap((id) => [
+      ...Object.entries(names[id]?.labels ?? {})
+        .filter(([lang]) => all || ["de", "en", "fr", "it", "es", "mul"].includes(lang))
+        .map(([lang, text]) => ({ item: uri(id), kind: lit("label"), text: lit(text, lang) })),
+      ...(all ? [] : (names[id]?.aliases ?? []).map((text) => ({ item: uri(id), kind: lit("alias"), text: lit(text, "de") }))),
+    ]);
+  }
+  if (query.includes("SELECT ?ex ?work")) {
+    return listed("ex").flatMap((ex) =>
+      (exhibitions[ex]?.works ?? []).map((work) => ({ ex: uri(ex), work: uri(work), creator: uri("Q400"),
+        image: { type: "uri", value: `http://commons.wikimedia.org/wiki/Special:FilePath/${work === "Q300" ? "Gr%C3%BCne%20Linie" : "Ohne%20Lizenz"}.png` },
+      })));
+  }
+  if (query.includes("SELECT DISTINCT ?ex ?creator")) {
+    return listed("ex").flatMap((ex) =>
+      (exhibitions[ex]?.creators ?? []).map((creator) => ({ ex: uri(ex), creator: uri(creator) })));
+  }
+  const ids = listed("ex").length ? listed("ex")
+    : query.includes('srsearch "licht') ? ["Q101"]
+    : query.includes('srsearch "zoe') ? ["Q100", "Q101"]
+    : query.includes('srsearch "farbe') ? ["Q100"]
+    : query.includes("srsearch") ? []
+    : ["Q100", "Q102", "Q103"];
+  return exhibitionRows(ids);
+}
+
+const exhibitionRows = (ids: string[]) =>
+  ids.flatMap((id) =>
+    (exhibitions[id]?.venues ?? []).map((venue) => ({
+      ex: uri(id), venue: uri(venue),
+      start: lit(`${exhibitions[id]!.start}T00:00:00Z`), startPrecision: lit("11"),
+      end: lit(`${exhibitions[id]!.end}T00:00:00Z`), endPrecision: lit("11"),
+    })));
+
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const thumb = "https://thumb.wikimedia.org/test/500px-Linie.png";
+const pictures = {
+  query: {
+    pages: [
+      {
+        title: "File:Grüne Linie.png",
+        imageinfo: [{
+          thumburl: thumb, thumbwidth: 500, thumbheight: 400,
+          descriptionurl: "https://commons.wikimedia.org/wiki/File:Linie.png",
+          extmetadata: {
+            Artist: { value: '<a href="//example.org">Foto Person</a><span style="display: none">versteckt</span><img src=x onerror="document.title=1">' },
+            LicenseShortName: { value: "CC BY 4.0" },
+            LicenseUrl: { value: "https://creativecommons.org/licenses/by/4.0" },
+          },
+        }],
+      },
+      { title: "File:Ohne Lizenz.png", imageinfo: [{ thumburl: thumb, thumbwidth: 5, thumbheight: 4, descriptionurl: thumb, extmetadata: {} }] },
+    ],
+  },
+};
+
+/** Stands in for Wikidata and Commons, and records every host the page contacts. */
+export async function mockWikidata(context: BrowserContext) {
+  const state = { down: false, picturesDown: false, hosts: new Set<string>(), queries: [] as string[] };
+  context.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith("http")) state.hosts.add(url.host);
+  });
+  await context.route("https://query.wikidata.org/**", async (route) => {
+    if (state.down) return route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" } });
+    const request = route.request();
+    const query = request.method() === "POST"
+      ? new URLSearchParams(request.postData() ?? "").get("query")!
+      : new URL(request.url()).searchParams.get("query")!;
+    state.queries.push(query);
+    await route.fulfill({
+      contentType: "application/sparql-results+json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ head: { vars: [] }, results: { bindings: answer(query) } }),
+    });
+  });
+  await context.route("https://commons.wikimedia.org/w/api.php**", (route) =>
+    route.fulfill({
+      status: state.picturesDown ? 503 : 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify(pictures),
+    }));
+  await context.route("https://thumb.wikimedia.org/**", (route) => route.fulfill({ contentType: "image/png", body: PIXEL }));
+  return state;
+}

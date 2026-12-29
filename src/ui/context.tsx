@@ -1,0 +1,72 @@
+import { createContext, useContext } from "react";
+import { pickLabel } from "../domain/labels";
+import type { Creator, FuzzyDate, Inception, Labels, Lang, Named, Qid, Visit, Work } from "../domain/types";
+import { formatFuzzyDate } from "../domain/fuzzyDate";
+import type { Library } from "../domain/sightings";
+import { messages, type Messages } from "../i18n";
+import type { Settings } from "./settings";
+import { WikidataError } from "../wikidata/client";
+
+interface AppContext {
+  settings: Settings;
+  update: (change: Partial<Settings>) => void;
+  library: Library | undefined;
+  online: boolean;
+}
+
+export const AppContext = createContext<AppContext | null>(null);
+
+export function useApp() {
+  const context = useContext(AppContext);
+  if (!context) throw new Error("AppContext is missing");
+  const { lang } = context.settings;
+  return { ...context, lang, t: messages[lang], format: createFormat(lang, messages[lang]) };
+}
+
+function createFormat(lang: Lang, t: Messages) {
+  const name = (item: { id: Qid; labels: Labels }) => pickLabel(item.labels, lang) ?? t.common.untitled(item.id);
+  const date = (value: FuzzyDate) => formatFuzzyDate(value, lang) ?? t.common.unknownDate;
+  return {
+    name,
+    date,
+    names: (items: Named[]) => items.map(name).join(", "),
+    period: (start: FuzzyDate, end: FuzzyDate): string | null => {
+      const from = formatFuzzyDate(start, lang);
+      const to = formatFuzzyDate(end, lang);
+      if (from && to) return from === to ? from : `${from} – ${to}`;
+      if (from) return t.common.from(from);
+      return to && t.common.until(to);
+    },
+    inception: ({ value, precision }: Inception): string | null => {
+      if (value === null) return null;
+      if (precision === "decade") return t.common.decade(Number(value));
+      if (precision === "century") return t.common.century(Math.ceil(Number(value) / 100));
+      return formatFuzzyDate({ value, precision }, lang);
+    },
+    creators: (work: Work, all: Map<Qid, Creator> | Creator[]): string => {
+      const list = Array.isArray(all) ? all : work.creatorIds.flatMap((id) => all.get(id) ?? []);
+      return list.length ? list.map(name).join(", ") : t.common.unknownCreator;
+    },
+    /** Current names if loaded, otherwise what was stored with the visit. */
+    visit: (visit: Visit, library: Library | undefined) => {
+      const exhibition = library?.exhibitions.get(visit.exhibitionId);
+      const venue = exhibition?.venues.find(({ id }) => id === visit.venueId);
+      return {
+        title: (exhibition && pickLabel(exhibition.labels, lang)) ?? visit.titleSnapshot,
+        venue: (venue && pickLabel(venue.labels, lang)) ?? visit.venueSnapshot,
+        date: date(visit.date),
+      };
+    },
+    timestamp: (iso: string) =>
+      new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)),
+    distance: (km: number) =>
+      new Intl.NumberFormat(lang, {
+        style: "unit", unit: "kilometer", maximumFractionDigits: km < 10 ? 1 : 0,
+      }).format(km),
+    error: (error: unknown): string => {
+      if (!(error instanceof WikidataError)) return t.unexpectedError;
+      const text = t.errors[error.kind];
+      return error.retryAfterSeconds === null ? text : `${text} ${t.retryIn(error.retryAfterSeconds)}`;
+    },
+  };
+}

@@ -1,0 +1,357 @@
+import { readFile } from "node:fs/promises";
+import { expect, test as base, type Page } from "@playwright/test";
+import { mockWikidata } from "./wikidata";
+
+const test = base.extend<{ wikidata: Awaited<ReturnType<typeof mockWikidata>> }>({
+  wikidata: [async ({ context }, use) => {
+    const state = await mockWikidata(context);
+    await use(state);
+    expect([...state.hosts].filter((host) => !["localhost:4180", "query.wikidata.org", "commons.wikimedia.org", "thumb.wikimedia.org"].includes(host))).toEqual([]);
+  }, { auto: true }],
+});
+
+const tab = (page: Page, name: string) =>
+  page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
+const savedVisit = (page: Page) => page.getByRole("heading", { name: "Dein Besuch" });
+
+/** Records a visit in a past year, so that dates are predictable. */
+async function addVisit(page: Page, id: string, year: string) {
+  await page.goto(`#/exhibitions/${id}`);
+  await expect(page.getByText("Zuletzt aktualisiert")).toBeVisible();
+  await page.getByRole("button", { name: "War ich", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Jahr", { exact: true }).first().click();
+  await dialog.getByRole("textbox", { name: "Jahr" }).fill(year);
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(savedVisit(page)).toBeVisible();
+}
+const searchFor = async (page: Page, text: string) => {
+  await page.goto("#/");
+  await page.getByLabel("Name oder Titel vom Schild").fill(text);
+};
+
+const findExhibitions = async (page: Page, text: string) => {
+  await page.goto("#/exhibitions");
+  await page.getByLabel("Titel, Name, Museum oder Stadt").fill(text);
+  await page.getByRole("button", { name: "Suchen", exact: true }).click();
+};
+
+test("find an exhibition and save today's visit with two taps", async ({ page }) => {
+  await findExhibitions(page, "Farbe");
+  await page.getByRole("link", { name: /Farbe im Test/ }).click();
+  await page.getByRole("button", { name: "War ich", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(savedVisit(page)).toBeVisible();
+  const today = new Intl.DateTimeFormat("de", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(new Date());
+  await tab(page, "Verlauf");
+  await expect(page.getByRole("main").getByText(today)).toBeVisible();
+});
+
+test("search covers all four kinds of result", async ({ page }) => {
+  await addVisit(page, "Q100", "2021");
+  await addVisit(page, "Q101", "2019");
+
+  await searchFor(page, "carre BLEU");
+  const work = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Blaues Quadrat" }) }).first();
+  await expect(work).toContainText("Zoé Prüfer");
+  await expect(work).toContainText("Vermutlich gesehen:");
+  await expect(work).toContainText("2021, Testmuseum");
+  await expect(work).toContainText("Farbe im Test");
+  await expect(work).toContainText("2019, Zweites Haus");
+  await expect(work).toContainText("Licht en Test");
+
+  await searchFor(page, "zoe prufer");
+  await expect(page.getByText("2 erfasste Werke aus deinen Besuchen")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Roter Kreis" })).toBeVisible();
+
+  await searchFor(page, "Ohnewerk");
+  await expect(page.getByText("War in dieser Ausstellung vertreten. Einzelne Werke sind noch nicht erfasst.")).toBeVisible();
+
+  await searchFor(page, "Rembrandt");
+  await expect(page.getByRole("paragraph").filter({ hasText: "In deinen Besuchen nicht gefunden. Vielleicht fehlt das Werk noch in Wikidata." }).last()).toBeVisible();
+});
+
+test("exhibition page shows overlaps with other visits only", async ({ page }) => {
+  await addVisit(page, "Q100", "2021");
+  await expect(page.getByRole("heading", { name: "Kennst du vermutlich schon" })).toHaveCount(0);
+  await page.goto("#/exhibitions/Q101");
+  const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Kennst du vermutlich schon" }) });
+  await expect(section.getByRole("heading", { name: "Blaues Quadrat" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Zoé Prüfer" })).toBeVisible();
+  await expect(section.getByText("2021, Testmuseum").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Erfasste Werke 1" })).toBeVisible();
+});
+
+test("exhibition without works says so and links to Wikidata", async ({ page }) => {
+  await page.goto("#/exhibitions/Q102");
+  await expect(page.getByText("noch keine Werke erfasst")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Eintrag in Wikidata ansehen" })).toHaveAttribute("href", "https://www.wikidata.org/wiki/Q102");
+});
+
+test("touring exhibition asks where you were", async ({ page }) => {
+  await page.goto("#/exhibitions/Q103");
+  await page.getByRole("button", { name: "War ich", exact: true }).click();
+  await page.getByText("Weiß ich nicht mehr").first().click();
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Bitte wähle aus, wo du warst.");
+  await page.getByRole("dialog").getByText("Zweites Haus").click();
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Datum unbekannt, Zweites Haus")).toBeVisible();
+});
+
+test("a past exhibition suggests its year, and the visit can be edited on its page", async ({ page }) => {
+  await page.goto("#/exhibitions/Q101");
+  await page.getByRole("button", { name: "War ich", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("textbox", { name: "Jahr" })).toHaveValue("2019");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(savedVisit(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "War ich", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /Bearbeiten/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByRole("button", { name: "War ich", exact: true })).toBeVisible();
+});
+
+test("works seen on the same visit share one entry", async ({ page }) => {
+  await addVisit(page, "Q100", "2021");
+  await searchFor(page, "zoe prufer");
+  await expect(page.getByRole("heading", { name: "Roter Kreis" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Blaues Quadrat" })).toBeVisible();
+  await expect(page.getByText("2021, Testmuseum")).toHaveCount(1);
+});
+
+test("change and delete a visit", async ({ page }) => {
+  await addVisit(page, "Q100", "2021");
+  await tab(page, "Verlauf");
+  await page.getByRole("button", { name: /Bearbeiten/ }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Jahr" }).fill("2022");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.locator(".history .muted")).toHaveText("2022");
+  await page.getByRole("button", { name: /Bearbeiten/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByText("Hier erscheinen deine Besuche.")).toBeVisible();
+});
+
+test("export, delete everything, import twice", async ({ page, isMobile }) => {
+  expect(isMobile).toBe(true);
+  // Phones would open the share sheet, which cannot be automated.
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "canShare", { value: undefined }));
+  await page.goto("./");
+  await addVisit(page, "Q100", "2021");
+  await addVisit(page, "Q101", "2019");
+  await tab(page, "Verlauf");
+  const before = await page.locator(".history").innerText();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Besuche exportieren" }).click();
+  const file = await (await downloading).path();
+  expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({ version: 1 });
+
+  await tab(page, "Mehr");
+  await page.getByRole("button", { name: "Alles löschen" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByText("Alle Daten gelöscht.")).toBeVisible();
+
+  await tab(page, "Verlauf");
+  const upload = async () => page.locator('input[type="file"]').setInputFiles({
+    name: "visits.json", mimeType: "application/json", buffer: await readFile(file),
+  });
+  await upload();
+  await expect(page.getByText("2 Besuche importiert.")).toBeVisible();
+  await expect.poll(() => page.locator(".history").innerText()).toBe(before);
+  await upload();
+  await expect(page.getByText("0 Besuche importiert, 2 schon vorhanden.")).toBeVisible();
+  expect(await page.locator(".history").innerText()).toBe(before);
+
+  await searchFor(page, "Blaues Quadrat");
+  await expect(page.getByText("2021, Testmuseum")).toBeVisible();
+});
+
+test("works offline, even after a restart", async ({ page, context, browserName }) => {
+  test.skip(browserName === "webkit", "Playwright cannot serve WebKit from a service worker while offline");
+  await page.goto("./");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await addVisit(page, "Q100", "2021");
+  await page.goto("#/cities/Q900");
+  await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("status").filter({ hasText: "Du bist offline" })).toBeVisible();
+  await page.getByRole("link", { name: /Farbe im Test/ }).click();
+  await expect(page.getByRole("heading", { name: "Erfasste Werke 2" })).toBeVisible();
+  await tab(page, "Verlauf");
+  await expect(page.getByRole("link", { name: "Farbe im Test" })).toBeVisible();
+  await searchFor(page, "Blaues Quadrat");
+  await expect(page.getByText("2021, Testmuseum")).toBeVisible();
+});
+
+test("stays usable while Wikidata is down", async ({ page, wikidata }) => {
+  await addVisit(page, "Q100", "2021");
+  wikidata.down = true;
+  await page.getByRole("button", { name: "Neu laden" }).click();
+  await expect(page.getByRole("alert")).toContainText("Wikidata hat gerade ein Problem");
+  await expect(page.getByRole("heading", { name: "Erfasste Werke 2" })).toBeVisible();
+  await searchFor(page, "Blaues Quadrat");
+  await expect(page.getByText("2021, Testmuseum")).toBeVisible();
+});
+
+test("explains an outage on first start and recovers", async ({ page, wikidata }) => {
+  wikidata.down = true;
+  await findExhibitions(page, "Farbe");
+  await expect(page.getByRole("alert")).toContainText("Wikidata hat gerade ein Problem");
+  wikidata.down = false;
+  await page.getByRole("button", { name: "Noch mal versuchen" }).click();
+  await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
+});
+
+test("one search field finds titles and names, and keeps its results", async ({ page }) => {
+  await findExhibitions(page, "Zoe");
+  await expect(page.getByRole("heading", { name: "Weitere Treffer" })).toBeVisible();
+  await page.getByRole("link", { name: /Licht en Test/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Licht en Test" })).toBeVisible();
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(page.getByRole("link", { name: /Licht en Test/ })).toBeVisible();
+  await findExhibitions(page, "Gibtsnicht");
+  await expect(page.getByText("Nichts zu „Gibtsnicht“ gefunden.").last()).toBeVisible();
+});
+
+test("a misspelt museum with extra words is still found", async ({ page }) => {
+  await findExhibitions(page, "Tesmuseum in Nirgendwo");
+  await expect(page.getByText("Kein genauer Treffer")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Testmuseum/ })).toBeVisible();
+});
+
+test("a city is a search result and becomes a shortcut", async ({ page, wikidata }) => {
+  await page.goto("#/exhibitions");
+  await expect(page.getByRole("button", { name: "In meiner Nähe" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zuletzt geöffnete Städte" })).toHaveCount(0);
+  expect(wikidata.queries).toEqual([]);
+
+  await findExhibitions(page, "Teststadt");
+  await page.getByRole("link", { name: /Alle Ausstellungen in Teststadt/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ausstellungen in Teststadt" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Läuft gerade 1", "Vergangen 2"]);
+
+  await page.goto("#/exhibitions");
+  await page.reload();
+  await page.getByRole("link", { name: "Teststadt" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ausstellungen in Teststadt" })).toBeVisible();
+});
+
+test("a museum shows its links and exhibitions", async ({ page }) => {
+  await findExhibitions(page, "Testmuseum");
+  await page.getByRole("link", { name: /Testmuseum 3 Ausstellungen/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Testmuseum" })).toBeVisible();
+  await expect(page.getByText("erfundenes Museum")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Website" })).toHaveAttribute("href", "https://www.testmuseum.example/");
+  await expect(page.getByRole("link", { name: "Wikipedia (English)" })).toHaveAttribute("href", "https://en.wikipedia.org/wiki/Testmuseum");
+  await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
+});
+
+test("exhibition shows background only where it adds something", async ({ page }) => {
+  await page.goto("#/exhibitions/Q100");
+  await expect(page.getByRole("link", { name: "Mehr auf testmuseum.example" })).toHaveAttribute("href", "https://www.testmuseum.example/farbe");
+  await expect(page.getByText("Farbenlehre")).toBeVisible();
+  await expect(page.getByText("Kunstausstellung im Testmuseum")).toHaveCount(0);
+  await page.getByRole("link", { name: "Alle Ausstellungen hier" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Testmuseum" })).toBeVisible();
+  await page.goto("#/exhibitions/Q101");
+  await expect(page.getByText("Ausstellung über Licht und erfundene Farben")).toBeVisible();
+});
+
+test("artist page separates own visits from the rest of the work", async ({ page }) => {
+  await addVisit(page, "Q101", "2019");
+  await page.goto("#/exhibitions/Q100");
+  await page.locator("section").filter({ has: page.getByRole("heading", { name: "Erfasste Künstlerinnen und Künstler" }) })
+    .getByRole("link", { name: "Zoé Prüfer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Zoé Prüfer" })).toBeVisible();
+  await expect(page.getByText("geboren 1950", { exact: true })).toBeVisible();
+  const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+  await expect(section("In deinen Besuchen").getByRole("heading", { name: "Blaues Quadrat" })).toBeVisible();
+  const works = section("Werke mit freiem Bild");
+  await expect(works.getByText("7 Werke erfasst")).toBeVisible();
+  await expect(works.getByRole("listitem")).toHaveCount(1);
+  const picture = works.getByRole("img", { name: "Grüne Linie" });
+  await picture.scrollIntoViewIfNeeded();
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+  await expect(works.locator(".credit")).toHaveText("Bild: Foto Person, CC BY 4.0, Wikimedia Commons");
+  await expect(works.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0");
+  await expect(section("Erfasste Ausstellungen").getByRole("listitem")).toHaveCount(2);
+});
+
+test("work list shows credited pictures, and works without them", async ({ page, wikidata }) => {
+  wikidata.picturesDown = true;
+  await page.goto("#/exhibitions/Q100");
+  const works = page.locator(".works > li");
+  await expect(works).toHaveCount(2);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(works.getByRole("img")).toHaveCount(0);
+  wikidata.picturesDown = false;
+  await page.getByRole("button", { name: "Neu laden" }).click();
+  const work = works.filter({ hasText: "Blaues Quadrat" });
+  await expect(work.getByRole("img", { name: "Blaues Quadrat" })).toBeAttached();
+  await expect(work.locator(".credit")).toHaveText("Bild: Foto Person, CC BY 4.0, Wikimedia Commons");
+  // The other file states no licence.
+  await expect(works.getByRole("img")).toHaveCount(1);
+});
+
+test("artist page works without pictures and recovers them", async ({ page, wikidata }) => {
+  wikidata.picturesDown = true;
+  await page.goto("#/artists/Q400");
+  await expect(page.getByText("Die Bilder konnten nicht geladen werden.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Grüne Linie" })).toBeVisible();
+  wikidata.picturesDown = false;
+  await page.getByRole("button", { name: "Noch mal versuchen" }).click();
+  await expect(page.getByRole("img", { name: "Grüne Linie" })).toBeAttached();
+  await expect(page.getByText("Die Bilder konnten nicht geladen werden.")).toHaveCount(0);
+});
+
+test("artist without works still lists exhibitions", async ({ page }) => {
+  await page.goto("#/artists/Q401");
+  await expect(page.getByText("noch keine Werke erfasst")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
+});
+
+test("nearby search sends only a rounded position", async ({ page, context, wikidata }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
+  await page.goto("#/exhibitions");
+  await page.getByRole("button", { name: "In meiner Nähe" }).click();
+  expect(wikidata.queries.some((query) => query.includes("wikibase:around"))).toBe(false);
+  await page.getByRole("button", { name: "Standort verwenden" }).click();
+  await page.getByRole("link", { name: /Testmuseum/ }).click();
+  await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
+  expect(wikidata.queries.filter((query) => query.includes("wikibase:around"))).toHaveLength(1);
+  expect(wikidata.queries.join()).toContain("Point(8.4 49)");
+  expect(wikidata.queries.join()).not.toMatch(/8\.38|49\.00/);
+});
+
+for (const [code, language, title] of [
+  ["en", "English", "More"], ["fr", "Français", "Plus"], ["it", "Italiano", "Altro"], ["es", "Español", "Más"],
+] as const) {
+  test(`interface in ${language}, without sideways scrolling`, async ({ page }) => {
+    await page.goto("#/more");
+    await page.getByText(language, { exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const path of ["#/", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test("usable with the keyboard", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "WebKit only tabs to links if the system setting is on");
+  await page.goto("#/exhibitions/Q100");
+  await expect(page.getByText("Zuletzt aktualisiert")).toBeVisible();
+  const button = page.getByRole("button", { name: "War ich", exact: true });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toBeFocused();
+});
