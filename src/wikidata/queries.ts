@@ -195,6 +195,30 @@ export const recentlyNearby = (center: Position, radiusKm: number, year: number)
   ${IS_EXHIBITION}
 } }`;
 
+/** The same for everyone, so it says nothing about who asks. The device checks the exact dates, see above. */
+export const recentlyAnywhere = (year: number) => `{ SELECT DISTINCT ?ex WHERE {
+  ?ex wdt:P582 ?until .
+  FILTER(?until >= "${year}-01-01T00:00:00Z"^^xsd:dateTime)
+  ${IS_EXHIBITION}
+} }`;
+
+/** What an exhibition can have in common with a visit. */
+export const connectionsQuery = (ids: readonly Qid[]) => `
+SELECT DISTINCT ?item ?kind ?value WHERE {
+  ${perItem(ids, [
+    `?item wdt:P10661 ?value . BIND("creator" AS ?kind)`,
+    `?item wdt:P710 ?value . ?value wdt:P31 wd:Q5 . BIND("creator" AS ?kind)`,
+    `?work wdt:P608 ?item ; wdt:P170 ?value . BIND("creator" AS ?kind)`,
+    `?value wdt:P608 ?item . FILTER NOT EXISTS { ?value wdt:P31 wd:Q5 . } BIND("work" AS ?kind)`,
+    `?item wdt:P921 ?value . BIND("subject" AS ?kind)`,
+  ])}
+}`;
+
+export const locationsQuery = (venues: readonly Qid[]) => `
+SELECT ?item ?country ?location WHERE {
+  ${perItem(venues, ["?item wdt:P17 ?country .", "?item wdt:P625 ?location ."])}
+}`;
+
 export const nearbyVenuesQuery = (center: Position, radiusKm: number) => `
 SELECT ?venue (SAMPLE(?point) AS ?location) (COUNT(DISTINCT ?ex) AS ?count) WHERE {
   ${around(center, radiusKm)}

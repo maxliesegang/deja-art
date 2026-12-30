@@ -3,12 +3,13 @@ import { useState, type ReactNode } from "react";
 import {
   Button, Dialog, Heading, Input, Label, Modal, ModalOverlay, SearchField,
 } from "react-aria-components";
+import { ENDS_SOON_DAYS, WIKIDATA_ENTITY_URL } from "../config";
+import { endsWithin, phaseOf } from "../domain/exhibitions";
 import { isIdentifiable } from "../domain/sightings";
 import {
   LANGUAGES, type Creator, type ExhibitionBase, type FuzzyDate, type Info, type Lang, type Named, type Picture,
   type Qid, type Visit, type Work,
 } from "../domain/types";
-import { WIKIDATA_ENTITY_URL } from "../config";
 import { messages } from "../i18n";
 import { useApp } from "./context";
 import { CreditedPicture } from "./CreditedPicture";
@@ -157,16 +158,24 @@ export function PlaceRow({ href, title, detail, end, icon }: {
   );
 }
 
-export function ExhibitionRow({ exhibition, at, end, onOpen }: {
+export function ExhibitionRow({ exhibition, at, end, country, reason, onOpen }: {
   exhibition: ExhibitionBase;
   /** The museum whose page this is; its name is not repeated. */
   at?: Qid;
   end?: ReactNode;
+  /** For lists that span the world. */
+  country?: string | null;
+  /** Why it is recommended. */
+  reason?: ReactNode;
   onOpen?: (exhibition: ExhibitionBase) => void;
 }) {
   const { library, format, t } = useApp();
   const visit = library?.visits.find(({ exhibitionId }) => exhibitionId === exhibition.id);
-  const period = format.period(exhibition.start, exhibition.end);
+  const today = useToday();
+  const running = phaseOf(exhibition, today) === "running";
+  const soon = running && endsWithin(exhibition, ENDS_SOON_DAYS, today);
+  const period = soon ? t.exhibitions.endsSoon(format.date(exhibition.end))
+    : running ? format.ends(exhibition.end) : format.period(exhibition.start, exhibition.end);
   const onlyHere = exhibition.venues.length === 1 && exhibition.venues[0]?.id === at;
   return (
     <li>
@@ -174,9 +183,12 @@ export function ExhibitionRow({ exhibition, at, end, onOpen }: {
         <span className="row-text">
           <span className="row-title">{format.name(exhibition)}</span>
           {!onlyHere && (
-            <span>{exhibition.venues.length ? format.names(exhibition.venues) : t.common.unknownVenue}</span>
+            <span>
+              {[exhibition.venues.length ? format.names(exhibition.venues) : t.common.unknownVenue, country].filter(Boolean).join(", ")}
+            </span>
           )}
-          {period && <span className="muted">{period}</span>}
+          {period && <span className={soon ? "soon" : "muted"}>{period}</span>}
+          {reason && <span className="reason">{reason}</span>}
           {visit && <span className="visually-hidden">{t.exhibitions.visited}</span>}
         </span>
         {end}
@@ -220,21 +232,24 @@ export function ExternalLink({ href, hrefLang, children }: { href: string; hrefL
 }
 
 /** Where the data comes from, how old it is, and a way to refresh it. */
-export function SourceFoot({ id, updatedAt, running, onReload }: {
-  id: Qid;
+export function SourceFoot({ id, updatedAt, running, onReload, children }: {
+  /** Left out if the page is about more than one entry. */
+  id?: Qid;
   updatedAt: string | null | undefined;
   running: boolean;
   onReload: () => void;
+  children?: ReactNode;
 }) {
   const { t, format } = useApp();
   return (
     <footer className="source">
+      {children}
       <p className="muted" role="status">
         {running ? t.exhibition.updating : updatedAt && t.exhibition.lastUpdated(format.timestamp(updatedAt))}
       </p>
       <div className="actions">
         <Button className="button small" isDisabled={running} onPress={onReload}>{t.exhibition.reload}</Button>
-        <ExternalLink href={WIKIDATA_ENTITY_URL + id}>{t.exhibition.openWikidata}</ExternalLink>
+        {id && <ExternalLink href={WIKIDATA_ENTITY_URL + id}>{t.exhibition.openWikidata}</ExternalLink>}
       </div>
     </footer>
   );

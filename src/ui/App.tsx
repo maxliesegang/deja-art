@@ -1,4 +1,4 @@
-import { DotsThreeCircleIcon, HouseIcon, TicketIcon } from "@phosphor-icons/react";
+import { CompassIcon, DotsThreeCircleIcon, HouseIcon, TicketIcon } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { I18nProvider } from "react-aria-components";
 import { APP_NAME } from "../config";
@@ -7,6 +7,7 @@ import { syncVisited } from "../services/sync";
 import { loadLibrary } from "../storage/db";
 import { ArtistPage } from "./ArtistPage";
 import { AppContext } from "./context";
+import { DiscoverPage } from "./DiscoverPage";
 import { ExhibitionPage } from "./ExhibitionPage";
 import { ExhibitionsPage } from "./ExhibitionsPage";
 import { HistoryPage } from "./HistoryPage";
@@ -63,10 +64,14 @@ export function App() {
 
   const tabs = [
     { page: "home", href: paths.home, label: t.nav.home, Icon: HouseIcon },
+    { page: "discover", href: paths.discover, label: t.nav.discover, Icon: CompassIcon },
     { page: "history", href: paths.history, label: t.nav.visits, Icon: TicketIcon },
     { page: "more", href: paths.more, label: t.nav.more, Icon: DotsThreeCircleIcon },
   ];
-  const activeTab = route.page === "history" || route.page === "more" ? route.page : "home";
+  // Pages below keep the tab they were opened from.
+  const lastTab = useRef("home");
+  if (tabs.some(({ page }) => page === route.page)) lastTab.current = route.page;
+  const activeTab = lastTab.current;
   const activeLabel = tabs.find(({ page }) => page === activeTab)?.label;
   useEffect(() => {
     document.title = `${activeLabel} · ${APP_NAME}`;
@@ -83,7 +88,7 @@ export function App() {
       <AppContext value={{ settings, update, library, online, nearby }}>
         <nav className="tabs" aria-label={t.nav.label}>
           {tabs.map(({ page, href, label, Icon }) => (
-            <a key={page} href={href} aria-current={activeTab === page ? "page" : undefined}>
+            <a key={page} href={href} aria-current={route.page === page ? "page" : activeTab === page ? "true" : undefined}>
               <Icon size={26} weight={activeTab === page ? "bold" : "regular"} aria-hidden="true" />
               {label}
             </a>
@@ -91,9 +96,10 @@ export function App() {
         </nav>
         {!online && <p className="offline" role="status">{t.common.offline}</p>}
         <main ref={main}>
-          {/* These two stay mounted, so input and results survive a look at an exhibition. */}
+          {/* These stay mounted, so input and results survive a look at an exhibition. */}
           <div hidden={route.page !== "home"}><HomePage /></div>
           <div hidden={route.page !== "exhibitions"}><ExhibitionsPage /></div>
+          <div hidden={route.page !== "discover"}><DiscoverPage active={route.page === "discover"} /></div>
           {route.page === "nearby" && <div><NearbyPage /></div>}
           {route.page === "exhibition" && <div key={route.id}><ExhibitionPage id={route.id} /></div>}
           {route.page === "place" && (

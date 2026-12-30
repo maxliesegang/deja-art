@@ -41,6 +41,17 @@ export interface ExhibitionBase extends Named {
   end: FuzzyDate;
 }
 
+/** A running exhibition with everything needed to compare it with the visits on the device. */
+export interface CurrentExhibition {
+  base: ExhibitionBase;
+  workIds: Qid[];
+  creatorIds: Qid[];
+  subjectIds: Qid[];
+  countries: Named[];
+  /** Where its venues are, as far as recorded. */
+  positions: { lat: number; lon: number }[];
+}
+
 /** Optional background on an exhibition or a museum. */
 export interface Info {
   descriptions: Labels;

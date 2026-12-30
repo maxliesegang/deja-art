@@ -4,7 +4,7 @@ const n = (count: number, one: string, many: string) => `${count} ${count === 1 
 
 export const es: Messages = {
   languageName: "Español",
-  nav: { label: "Menú principal", home: "Inicio", visits: "Visitas", more: "Más" },
+  nav: { label: "Menú principal", home: "Inicio", discover: "Descubrir", visits: "Visitas", more: "Más" },
   common: {
     cancel: "Cancelar",
     save: "Guardar",
@@ -81,6 +81,8 @@ export const es: Messages = {
     noMatch: "Aquí no hay nada que coincida.",
     noneAt: (name) => `Wikidata no tiene exposiciones registradas para ${name}.`,
     phases: { running: "En curso", upcoming: "Próximamente", past: "Pasadas", undated: "Sin fecha" },
+    ends: (date, precision) => `Hasta ${precision === "day" ? "el " : ""}${date}`,
+    endsSoon: (date) => `Termina el ${date}`,
     visited: "Visitada",
   },
   links: {
@@ -101,6 +103,24 @@ export const es: Messages = {
     wider: (km) => `Buscar hasta ${km} km`,
     within: (km) => `Lugares con exposiciones registradas en un radio de ${km} km`,
     count: (count) => n(count, "exposición", "exposiciones"),
+  },
+  discover: {
+    title: "Descubrir",
+    lead: "Exposiciones en curso",
+    searching: "Cargando las exposiciones en curso…",
+    matches: "Relacionadas con tus visitas",
+    subject: "Tema en común",
+    museum: "En un museo que conoces",
+    noVisits: "Añade algunas visitas. Aquí encontrarás entonces exposiciones en curso con nombres, obras o temas que ya conoces.",
+    noMatches: "Ninguna exposición en curso tiene una relación clara con tus visitas. Las posibilidades aumentan con cada visita que añades.",
+    near: "Cerca de ti",
+    nearNote: "Tu ubicación se queda en tu dispositivo.",
+    locating: "Buscando tu ubicación…",
+    noneNear: (km) => `No hay exposiciones en curso registradas en un radio de ${km} km.`,
+    others: "Más en todo el mundo",
+    coverage: (count) =>
+      `${count === 1 ? "Wikidata registra ahora 1 exposición en curso con fecha de fin." : `Wikidata registra ahora ${count} exposiciones en curso con fecha de fin.`} Todavía faltan muchas.`,
+    none: "Wikidata no registra ahora ninguna exposición en curso.",
   },
   exhibition: {
     back: "Volver",
@@ -149,6 +169,7 @@ export const es: Messages = {
   },
   visit: {
     title: "¿Cuándo estuviste allí?",
+    whereNow: "¿Dónde estás ahora?",
     precision: "¿Con qué exactitud lo sabes?",
     day: "Día",
     month: "Mes",
@@ -200,6 +221,7 @@ export const es: Messages = {
       "La aplicación carga exposiciones y obras directamente de Wikidata, y las imágenes de Wikimedia Commons. Como en cualquier página web, la Wikimedia Foundation ve tu dirección IP y qué imágenes, obras, exposiciones, personas, museos, ciudades o palabras se consultan. Nunca se transmite cuándo ni dónde estuviste.",
       "La búsqueda de la página de inicio funciona solo en tu dispositivo.",
       "«Cerca de mí» envía tu ubicación a Wikidata solo redondeada a unos 10 km.",
+      "«Descubrir» carga la misma lista de exposiciones en curso para todo el mundo. Solo tu dispositivo calcula cuáles se relacionan con tus visitas y a qué distancia están.",
       "Los enlaces a museos y Wikipedia abren otros sitios web. No se carga nada de ellos hasta que los tocas.",
     ],
     data: "De dónde vienen los datos",

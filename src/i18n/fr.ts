@@ -5,7 +5,7 @@ const n = (count: number, one: string, many: string) => `${count} ${count < 2 ? 
 
 export const fr: Messages = {
   languageName: "Français",
-  nav: { label: "Menu principal", home: "Accueil", visits: "Visites", more: "Plus" },
+  nav: { label: "Menu principal", home: "Accueil", discover: "Découvrir", visits: "Visites", more: "Plus" },
   common: {
     cancel: "Annuler",
     save: "Enregistrer",
@@ -82,6 +82,8 @@ export const fr: Messages = {
     noMatch: "Rien ne correspond ici.",
     noneAt: (name) => `Aucune exposition n’est répertoriée dans Wikidata pour ce lieu : ${name}.`,
     phases: { running: "En ce moment", upcoming: "Prochainement", past: "Passées", undated: "Sans date" },
+    ends: (date, precision) => `${precision === "day" ? "Jusqu’au" : "Jusqu’en"} ${date}`,
+    endsSoon: (date) => `Se termine le ${date}`,
     visited: "Visitée",
   },
   links: {
@@ -102,6 +104,24 @@ export const fr: Messages = {
     wider: (km) => `Chercher jusqu’à ${km} km`,
     within: (km) => `Lieux avec des expositions répertoriées dans un rayon de ${km} km`,
     count: (count) => n(count, "exposition", "expositions"),
+  },
+  discover: {
+    title: "Découvrir",
+    lead: "Les expositions en cours",
+    searching: "Chargement des expositions en cours…",
+    matches: "En lien avec vos visites",
+    subject: "Thème commun",
+    museum: "Dans un musée que vous connaissez",
+    noVisits: "Ajoutez quelques visites. Vous trouverez alors ici des expositions en cours avec des noms, des œuvres ou des thèmes que vous connaissez déjà.",
+    noMatches: "Aucune exposition en cours n’a de lien évident avec vos visites. Les chances augmentent à chaque visite ajoutée.",
+    near: "Près de vous",
+    nearNote: "Votre position reste sur votre appareil.",
+    locating: "Recherche de votre position…",
+    noneNear: (km) => `Aucune exposition en cours n’est répertoriée dans un rayon de ${km} km.`,
+    others: "Ailleurs dans le monde",
+    coverage: (count) =>
+      `${count === 1 ? "Wikidata répertorie actuellement 1 exposition en cours avec une date de fin." : `Wikidata répertorie actuellement ${count} expositions en cours avec une date de fin.`} Beaucoup manquent encore.`,
+    none: "Wikidata ne répertorie actuellement aucune exposition en cours.",
   },
   exhibition: {
     back: "Retour",
@@ -150,6 +170,7 @@ export const fr: Messages = {
   },
   visit: {
     title: "Quand y étiez-vous ?",
+    whereNow: "Où êtes-vous en ce moment ?",
     precision: "Avec quelle précision ?",
     day: "Jour",
     month: "Mois",
@@ -201,6 +222,7 @@ export const fr: Messages = {
       "L’application charge les expositions et les œuvres directement depuis Wikidata, et les images depuis Wikimedia Commons. Comme pour toute page web, la Wikimedia Foundation voit votre adresse IP et les images, œuvres, expositions, personnes, musées, villes ou mots recherchés. Les dates et lieux de vos visites ne sont jamais transmis.",
       "La recherche de la page d’accueil se fait uniquement sur votre appareil.",
       "« Près de moi » n’envoie votre position à Wikidata qu’arrondie à environ 10 km.",
+      "« Découvrir » charge la même liste d’expositions en cours pour tout le monde. Seul votre appareil détermine lesquelles ont un lien avec vos visites et à quelle distance elles se trouvent.",
       "Les liens vers les musées et Wikipédia ouvrent d’autres sites. Rien n’en est chargé avant que vous les touchiez.",
     ],
     data: "D’où viennent les données",

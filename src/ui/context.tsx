@@ -32,12 +32,18 @@ function createFormat(lang: Lang, t: Messages) {
     name,
     date,
     names: (items: Named[]) => items.map(name).join(", "),
+    /** Breaks between the dates only, never within one. */
     period: (start: FuzzyDate, end: FuzzyDate): string | null => {
-      const from = formatFuzzyDate(start, lang);
-      const to = formatFuzzyDate(end, lang);
+      const from = formatFuzzyDate(start, lang)?.replaceAll(" ", "\u00a0");
+      const to = formatFuzzyDate(end, lang)?.replaceAll(" ", "\u00a0");
       if (from && to) return from === to ? from : `${from} – ${to}`;
       if (from) return t.common.from(from);
-      return to && t.common.until(to);
+      return to ? t.common.until(to) : null;
+    },
+    /** While an exhibition is running, only its end matters. */
+    ends: (end: FuzzyDate): string | null => {
+      const to = formatFuzzyDate(end, lang);
+      return to && end.precision !== "unknown" ? t.exhibitions.ends(to, end.precision) : null;
     },
     inception: ({ value, precision }: Inception): string | null => {
       if (value === null) return null;

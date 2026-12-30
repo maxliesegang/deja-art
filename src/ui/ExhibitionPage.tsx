@@ -218,6 +218,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
       {dialog && (
         <VisitDialog
           exhibition={exhibition}
+          checkIn={dialog === "check-in"}
           onClose={() => setDialog(null)}
           onSave={(input) => {
             void addVisit(exhibition, input, lang).then(() => {

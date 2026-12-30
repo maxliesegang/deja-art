@@ -2,10 +2,12 @@ import { compareNewestFirst, dateRange } from "./fuzzyDate";
 import { tokenize, normalize } from "./text";
 import type { ExhibitionBase } from "./types";
 
+type Period = Pick<ExhibitionBase, "start" | "end">;
+
 export type Phase = "running" | "upcoming" | "past" | "undated";
 
 /** Only calls an exhibition running if both start and end are known. */
-export function phaseOf(exhibition: ExhibitionBase, today: string): Phase {
+export function phaseOf(exhibition: Period, today: string): Phase {
   const start = dateRange(exhibition.start);
   const end = dateRange(exhibition.end);
   if (end && end.last < today) return "past";
@@ -13,6 +15,21 @@ export function phaseOf(exhibition: ExhibitionBase, today: string): Phase {
   if (start && end) return "running";
   // An old start without an end says nothing about today; list it by its start date.
   return start ? "past" : "undated";
+}
+
+/** Only if the exact last day is recorded. */
+export const endsWithin = ({ end }: Period, days: number, today: string): boolean =>
+  end.precision === "day" && end.value !== null && end.value >= today
+  && Date.parse(end.value) - Date.parse(today) <= days * 24 * 60 * 60 * 1000;
+
+const MAX_YEARS = 10;
+
+/** Running and not permanent: some collection displays have an end date like 2090. */
+export function isCurrent(exhibition: Period, today: string): boolean {
+  const start = dateRange(exhibition.start);
+  const end = dateRange(exhibition.end);
+  return phaseOf(exhibition, today) === "running" && start !== null && end !== null
+    && Number(end.last.slice(0, 4)) - Number(start.first.slice(0, 4)) <= MAX_YEARS;
 }
 
 /** Whether someone could be standing in it now. Many current exhibitions have no recorded end. */

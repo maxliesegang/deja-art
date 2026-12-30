@@ -34,6 +34,8 @@ Every push to `main` is tested and published to GitHub Pages (`.github/workflows
 - **Start page for people on site:** It first asks which exhibition you are in (nearby or by name). Once checked in, it shows that exhibition with the search for works right below. A check-in is simply a visit dated today, so it ends by itself.
 - **Two searches, kept apart:** The start page searches your visits, on the device only. "Find an exhibition" searches Wikidata.
 - **Nearby:** Lists running exhibitions first, then museums, because few current exhibitions are recorded with an end date.
+- **Discover:** Loads all running exhibitions worldwide in one go (61 on 30 December 2026). The request is the same for everyone; matching with visits and distances happen on the device. Each recommendation names one reason: known people or works, then a shared subject, then a known museum. Entries without an end date are left out, because many of them closed long ago, and so are displays that run for more than ten years.
+- **Running exhibitions:** Lists show only the end, in bold during the last 14 days. "Discover" shows an exhibition once even if Wikidata has two entries for it.
 - **One search field for exhibitions, no city setting:** It finds exhibitions, people, museums and cities worldwide. Recently opened cities appear as shortcuts.
 - **Exact first, then tolerant:** If a search finds no museum or exhibition, a second round allows typing errors and extra words ("lousiana museum in kobenhaven") and says that nothing matched exactly. See `src/domain/query.ts`.
 - **Extra details only if they say something:** Links, subjects and curators appear once recorded. `src/domain/description.ts` hides descriptions such as "art exhibition at ZKM".

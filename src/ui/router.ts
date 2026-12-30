@@ -7,6 +7,7 @@ export type Route =
   | { page: "home" }
   | { page: "exhibitions" }
   | { page: "nearby" }
+  | { page: "discover" }
   | { page: "exhibition"; id: Qid }
   | { page: "place"; kind: PlaceKind; id: Qid }
   | { page: "artist"; id: Qid }
@@ -18,6 +19,7 @@ export const paths = {
   home: "#/",
   exhibitions: "#/exhibitions",
   nearby: "#/nearby",
+  discover: "#/discover",
   exhibition: (id: Qid) => `#/exhibitions/${id}`,
   place: (kind: PlaceKind, id: Qid) => `#/${kind === "city" ? "cities" : "museums"}/${id}`,
   artist: (id: Qid) => `#/artists/${id}`,
@@ -42,7 +44,7 @@ export function parseRoute(hash: string): Route {
       ? { page: "place", kind: first === "cities" ? "city" : "museum", id: second }
       : { page: "exhibitions" };
   }
-  if (first === "nearby" || first === "history" || first === "more") return { page: first };
+  if (first === "nearby" || first === "discover" || first === "history" || first === "more") return { page: first };
   return { page: "home" };
 }
 

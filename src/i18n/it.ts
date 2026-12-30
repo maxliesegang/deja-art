@@ -2,9 +2,13 @@ import type { Messages } from "./de";
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
+/** "il 3 gennaio", but "l’8 gennaio" and "l’11 gennaio". */
+const article = (form: "il" | "al", date: string) =>
+  /^(8|11) /.test(date) ? (form === "il" ? "l’" : "all’") : `${form} `;
+
 export const it: Messages = {
   languageName: "Italiano",
-  nav: { label: "Menu principale", home: "Inizio", visits: "Visite", more: "Altro" },
+  nav: { label: "Menu principale", home: "Inizio", discover: "Scopri", visits: "Visite", more: "Altro" },
   common: {
     cancel: "Annulla",
     save: "Salva",
@@ -81,6 +85,8 @@ export const it: Messages = {
     noMatch: "Qui non c’è nulla che corrisponda.",
     noneAt: (name) => `In Wikidata non ci sono mostre registrate per ${name}.`,
     phases: { running: "In corso", upcoming: "In arrivo", past: "Passate", undated: "Senza data" },
+    ends: (date, precision) => precision === "month" ? `Fino a ${date}` : `Fino ${article("al", date)}${date}`,
+    endsSoon: (date) => `Termina ${article("il", date)}${date}`,
     visited: "Visitata",
   },
   links: {
@@ -101,6 +107,24 @@ export const it: Messages = {
     wider: (km) => `Cerca fino a ${km} km`,
     within: (km) => `Luoghi con mostre registrate entro ${km} km`,
     count: (count) => n(count, "mostra", "mostre"),
+  },
+  discover: {
+    title: "Scopri",
+    lead: "Le mostre in corso",
+    searching: "Caricamento delle mostre in corso…",
+    matches: "In linea con le tue visite",
+    subject: "Tema in comune",
+    museum: "In un museo che conosci",
+    noVisits: "Aggiungi qualche visita. Qui troverai poi mostre in corso con nomi, opere o temi che conosci già.",
+    noMatches: "Al momento nessuna mostra in corso ha un legame evidente con le tue visite. Le probabilità aumentano con ogni visita aggiunta.",
+    near: "Vicino a te",
+    nearNote: "La tua posizione resta sul tuo dispositivo.",
+    locating: "Ricerca della tua posizione…",
+    noneNear: (km) => `Nessuna mostra in corso registrata entro ${km} km.`,
+    others: "Altre nel mondo",
+    coverage: (count) =>
+      `${count === 1 ? "Al momento Wikidata registra 1 mostra in corso con una data di fine." : `Al momento Wikidata registra ${count} mostre in corso con una data di fine.`} Molte mancano ancora.`,
+    none: "Al momento Wikidata non registra mostre in corso.",
   },
   exhibition: {
     back: "Indietro",
@@ -149,6 +173,7 @@ export const it: Messages = {
   },
   visit: {
     title: "Quando ci sei stato/a?",
+    whereNow: "Dove ti trovi ora?",
     precision: "Con quale precisione lo sai?",
     day: "Giorno",
     month: "Mese",
@@ -200,6 +225,7 @@ export const it: Messages = {
       "L’app carica mostre e opere direttamente da Wikidata e le immagini da Wikimedia Commons. Come per ogni pagina web, la Wikimedia Foundation vede il tuo indirizzo IP e quali immagini, opere, mostre, persone, musei, città o parole vengono richieste. Quando e dove sei stato/a non viene mai trasmesso.",
       "La ricerca nella pagina iniziale avviene solo sul tuo dispositivo.",
       "«Vicino a me» invia a Wikidata la posizione solo arrotondata a circa 10 km.",
+      "«Scopri» carica lo stesso elenco di mostre in corso per tutti. Solo il tuo dispositivo calcola quali sono in linea con le tue visite e quanto sono lontane.",
       "I link a musei e Wikipedia aprono altri siti. Finché non li tocchi, da lì non viene caricato nulla.",
     ],
     data: "Da dove vengono i dati",

@@ -11,6 +11,15 @@ export const WIKIDATA_ENTITY_URL = "https://www.wikidata.org/wiki/";
 
 export const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** Running exhibitions change more often than anything else. */
+export const CURRENT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** What counts as near on the page of running exhibitions: worth a day trip. */
+export const DAY_TRIP_KM = 100;
+
+/** From this many days before its end, an exhibition is marked as ending soon. */
+export const ENDS_SOON_DAYS = 14;
+
 /** Nearby search: first radius, and the wider one offered afterwards. */
 export const NEARBY_RADII_KM = [15, 50] as const;
 

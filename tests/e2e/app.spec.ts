@@ -17,7 +17,7 @@ const savedVisit = (page: Page) => page.getByRole("heading", { name: "Dein Besuc
 /** Records a visit in a past year, so that dates are predictable. */
 async function addVisit(page: Page, id: string, year: string) {
   await page.goto(`#/exhibitions/${id}`);
-  await expect(page.getByText("Zuletzt aktualisiert")).toBeVisible();
+  await expect(page.getByText("Zuletzt aktualisiert").filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "War ich", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Jahr", { exact: true }).first().click();
@@ -374,7 +374,7 @@ for (const [code, language, title] of [
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page.locator("html")).toHaveAttribute("lang", code);
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of ["#/", "#/nearby", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
+    for (const path of ["#/", "#/nearby", "#/discover", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
@@ -413,6 +413,53 @@ test("check in where you are, then look up what you have seen before", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: "In welcher Ausstellung bist du?" })).toBeVisible();
 });
 
+test("discover matches running exhibitions on the device only", async ({ page, context, wikidata }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
+  await page.goto("#/");
+  await tab(page, "Entdecken");
+  const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+  await expect(section("Passt zu deinen Besuchen").getByRole("link", { name: "Besuch nachtragen" })).toBeVisible();
+  await expect(section("Weitere weltweit").getByRole("listitem")).toHaveCount(2);
+
+  await addVisit(page, "Q101", "2019");
+  const before = wikidata.queries.length;
+  await tab(page, "Entdecken");
+  const matches = section("Passt zu deinen Besuchen").getByRole("listitem");
+  await expect(matches).toHaveCount(2);
+  await expect(matches.last()).toContainText("In einem Museum, das du kennst");
+  const match = matches.first();
+  await expect(match).toContainText("Neues von Zoé");
+  await expect(match).toContainText("Testmuseum, Testland");
+  await expect(match).toContainText("Kennst du vermutlich schon: Zoé Prüfer");
+
+  await page.getByRole("button", { name: "Standort verwenden" }).click();
+  await expect(section("In deiner Nähe").getByRole("link", { name: /Neues von Zoé/ })).toContainText("1,5 km");
+  await expect(section("In deiner Nähe").getByRole("listitem")).toHaveCount(1);
+  // Neither the visits nor the location were sent anywhere.
+  expect(wikidata.queries).toHaveLength(before);
+  expect(wikidata.queries.join()).not.toMatch(/8\.38|49\.00|geof:distance/);
+
+  wikidata.down = true;
+  await page.getByRole("button", { name: "Neu laden" }).click();
+  await expect(page.getByRole("alert")).toContainText("Gespeicherte Daten bleiben erhalten.");
+  await match.getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Neues von Zoé" })).toBeVisible();
+  // The menu still shows where the exhibition was opened from.
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Entdecken" })).toHaveAttribute("aria-current", "true");
+});
+
+test("checking in to an exhibition at several places only asks where", async ({ page }) => {
+  await page.goto("#/exhibitions/Q106");
+  await page.getByRole("button", { name: "Ich bin gerade hier" }).click();
+  const dialog = page.getByRole("dialog", { name: "Wo bist du gerade?" });
+  await expect(dialog.getByRole("radio")).toHaveCount(2);
+  await dialog.getByText("Zweites Haus").click();
+  await dialog.getByRole("button", { name: "Ich bin gerade hier" }).click();
+  await expect(page.getByText("Heute eingecheckt")).toBeVisible();
+  await expect(page.getByText("Zweites Haus")).toBeVisible();
+});
+
 test("a check-in lasts for the day only", async ({ page }) => {
   await page.goto("#/exhibitions/Q100");
   await page.getByRole("button", { name: "Ich bin gerade hier" }).click();
@@ -427,6 +474,10 @@ test("a check-in lasts for the day only", async ({ page }) => {
 test("without a location, the search is offered instead", async ({ page, context }) => {
   await context.clearPermissions();
   await page.goto("#/");
+  await tab(page, "Entdecken");
+  await page.getByRole("button", { name: "Standort verwenden" }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: "Ausstellung suchen" })).toBeVisible();
+  await tab(page, "Start");
   await page.getByRole("link", { name: "In meiner Nähe" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByRole("link", { name: "Ausstellung suchen" }).click();

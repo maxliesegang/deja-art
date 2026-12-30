@@ -1,13 +1,13 @@
-import { CACHE_MAX_AGE_MS } from "../config";
+import { CACHE_MAX_AGE_MS, CURRENT_MAX_AGE_MS } from "../config";
 import type { Artist, Exhibition, ExhibitionBase, PlaceKind, Qid, WorkDetails } from "../domain/types";
-import { db, saveArtist, saveBases, saveDetails, savePlace, saveWork } from "../storage/db";
-import { fetchArtist, fetchDetails, fetchPlace, fetchWork } from "../wikidata/api";
+import { db, saveArtist, saveBases, saveCurrent, saveDetails, savePlace, saveWork } from "../storage/db";
+import { fetchArtist, fetchCurrent, fetchDetails, fetchPlace, fetchWork } from "../wikidata/api";
 import { fetchPictures, MAX_FILES } from "../wikidata/commons";
 
 const BATCH_SIZE = 10;
 
-export function isStale(fetchedAt: string | null | undefined, now = Date.now()): boolean {
-  return !fetchedAt || now - Date.parse(fetchedAt) > CACHE_MAX_AGE_MS;
+export function isStale(fetchedAt: string | null | undefined, now = Date.now(), maxAge = CACHE_MAX_AGE_MS): boolean {
+  return !fetchedAt || now - Date.parse(fetchedAt) > maxAge;
 }
 
 /** Also true for entries stored before the app knew about links and descriptions. */
@@ -66,6 +66,12 @@ export function refreshWork(id: Qid): Promise<RefreshResult> {
     await saveWork(details);
     return { status: "ok", id: details.id };
   });
+}
+
+export const needsCurrent = (fetchedAt: string | undefined) => isStale(fetchedAt, Date.now(), CURRENT_MAX_AGE_MS);
+
+export function refreshCurrent(): Promise<void> {
+  return once("current", async () => { await saveCurrent(await fetchCurrent()); });
 }
 
 /** Loads missing or outdated thumbnails. What has arrived is kept if a later part fails. */

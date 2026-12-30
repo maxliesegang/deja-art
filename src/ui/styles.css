@@ -125,7 +125,7 @@ main { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 24px); }
 .sticker.large { width: 84px; height: 84px; font-size: .95rem; }
 .sticker.large strong { font-size: 1.5rem; }
 .sticker.blank { background: none; border: 2px dashed var(--muted); color: var(--muted); }
-.own-visits { outline: none; }
+.own-visits, .result { outline: none; }
 .own-visits .sticker { animation: stick .28s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes stick { from { scale: 1.5; opacity: 0; } }
 
@@ -152,9 +152,10 @@ main { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 24px); }
 .actions.end { justify-content: flex-end; }
 .action-bar {
   position: sticky; bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 2px); z-index: 4;
-  padding-block: 10px; background: var(--wall); border-top: 1px solid var(--hair); display: grid; gap: 8px;
+  padding-block: 10px; background: var(--wall); border-top: 1px solid var(--hair); display: flex; flex-wrap: wrap; gap: 8px;
 }
-.action-bar .button { min-height: 54px; font-size: 1.12rem; }
+/* Side by side if the words fit, so that little of the page is covered. */
+.action-bar .button { flex: 1 1 auto; width: auto; min-height: 54px; font-size: 1.12rem; }
 
 /* Search */
 .search label { display: block; font-weight: 600; margin-bottom: 8px; }
@@ -184,6 +185,9 @@ a.row, button.row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .row-text { flex: 1; display: grid; gap: 2px; }
 .row-title { font-weight: 650; font-size: 1.08rem; line-height: 1.25; }
 .row > .row-title { flex: 1; }
+.soon { font-weight: 650; }
+.reason { margin-top: 4px; font-size: .95rem; }
+.reason strong { font-weight: 650; }
 .row > svg:last-child { color: var(--muted); }
 a.row:hover .row-title, button.row:hover .row-title { text-decoration: underline; text-decoration-thickness: 1px; }
 .distance { flex: none; font-stretch: var(--display); font-size: 1.08rem; }
@@ -229,7 +233,8 @@ a.row:hover .row-title, button.row:hover .row-title { text-decoration: underline
 /* On its own page, as large as fits on the screen */
 .exhibit img { display: block; width: 100%; height: auto; max-height: 70dvh; padding: 14px; object-fit: contain; background: var(--panel); }
 .credit { margin-top: 4px; font-size: .85rem; color: var(--muted); }
-.credit a { display: inline-block; padding-block: 4px; }
+/* Inline padding enlarges the tap area without pulling the lines apart. */
+.credit a { padding-block: 6px; }
 .links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .links a { display: inline-block; padding-block: 10px; }
 .external svg { margin-inline-start: 6px; }

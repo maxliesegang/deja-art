@@ -8,7 +8,7 @@ const ordinal = (x: number) => {
 
 export const en: Messages = {
   languageName: "English",
-  nav: { label: "Main menu", home: "Home", visits: "Visits", more: "More" },
+  nav: { label: "Main menu", home: "Home", discover: "Discover", visits: "Visits", more: "More" },
   common: {
     cancel: "Cancel",
     save: "Save",
@@ -85,6 +85,8 @@ export const en: Messages = {
     noMatch: "Nothing here matches.",
     noneAt: (name) => `Wikidata has no exhibitions recorded for ${name}.`,
     phases: { running: "On now", upcoming: "Coming up", past: "Past", undated: "No date" },
+    ends: (date) => `Until ${date}`,
+    endsSoon: (date) => `Ends ${date}`,
     visited: "Visited",
   },
   links: {
@@ -105,6 +107,24 @@ export const en: Messages = {
     wider: (km) => `Search up to ${km} km`,
     within: (km) => `Places with recorded exhibitions within ${km} km`,
     count: (count) => n(count, "exhibition", "exhibitions"),
+  },
+  discover: {
+    title: "Discover",
+    lead: "Exhibitions on right now",
+    searching: "Loading current exhibitions…",
+    matches: "Matches your visits",
+    subject: "Shared subject",
+    museum: "At a museum you know",
+    noVisits: "Add a few visits. You will then find current exhibitions here with names, works or subjects you already know.",
+    noMatches: "Nothing on right now clearly matches your visits. The chances grow with every visit you add.",
+    near: "Near you",
+    nearNote: "Your location stays on your device.",
+    locating: "Finding your location…",
+    noneNear: (km) => `No current exhibition is recorded within ${km} km.`,
+    others: "More worldwide",
+    coverage: (count) =>
+      `${count === 1 ? "Wikidata currently lists 1 running exhibition with an end date." : `Wikidata currently lists ${count} running exhibitions with an end date.`} Many are still missing.`,
+    none: "Wikidata currently lists no running exhibition.",
   },
   exhibition: {
     back: "Back",
@@ -153,6 +173,7 @@ export const en: Messages = {
   },
   visit: {
     title: "When were you there?",
+    whereNow: "Where are you right now?",
     precision: "How exactly do you know?",
     day: "Day",
     month: "Month",
@@ -204,6 +225,7 @@ export const en: Messages = {
       "The app loads exhibitions and works directly from Wikidata, and pictures from Wikimedia Commons. As with any page view, the Wikimedia Foundation sees your IP address and which pictures, works, exhibitions, people, museums, cities or search words are requested. When you were where is never sent.",
       "The search on the start page runs on your device only.",
       "“Near me” sends your location to Wikidata only rounded to about 10 km.",
+      "“Discover” loads the same list of current exhibitions for everyone. Only your device works out which of them match your visits and how far away they are.",
       "Links to museums and Wikipedia open other websites. Nothing is loaded from them until you tap.",
     ],
     data: "Where the data comes from",

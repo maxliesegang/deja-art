@@ -7,6 +7,10 @@ const names: Record<string, Entry> = {
   Q101: { labels: { nl: "Licht en Test" } },
   Q102: { labels: { de: "Leere Ausstellung" } },
   Q103: { labels: { de: "Wanderschau" } },
+  Q104: { labels: { de: "Neues von Zoé" } },
+  Q105: { labels: { de: "Etwas ganz anderes" } },
+  Q106: { labels: { de: "Zwei Orte" } },
+  Q901: { labels: { de: "Testland" } },
   Q200: { labels: { de: "Testmuseum", fr: "Musée du test" } },
   Q201: { labels: { de: "Zweites Haus" } },
   Q300: { labels: { de: "Blaues Quadrat", fr: "Carré bleu" } },
@@ -17,11 +21,15 @@ const names: Record<string, Entry> = {
   Q401: { labels: { de: "Ida Ohnewerk" } },
   Q302: { labels: { de: "Grüne Linie" } },
 };
+const year = new Date().getFullYear();
 const exhibitions: Record<string, { venues: string[]; start: string; end: string; works: string[]; creators: string[] }> = {
   Q100: { venues: ["Q200"], start: "2020-01-01", end: "2099-12-31", works: ["Q300", "Q301"], creators: ["Q401"] },
   Q101: { venues: ["Q201"], start: "2019-01-01", end: "2019-06-30", works: ["Q300"], creators: [] },
   Q102: { venues: ["Q200"], start: "2018-01-01", end: "2018-06-30", works: [], creators: [] },
   Q103: { venues: ["Q200", "Q201"], start: "2017-01-01", end: "2017-12-31", works: [], creators: [] },
+  Q104: { venues: ["Q200"], start: `${year - 1}-01-01`, end: `${year + 1}-12-31`, works: [], creators: ["Q400"] },
+  Q105: { venues: ["Q201"], start: `${year - 1}-01-01`, end: `${year + 1}-06-30`, works: [], creators: [] },
+  Q106: { venues: ["Q200", "Q201"], start: `${year - 1}-01-01`, end: `${year + 1}-06-30`, works: [], creators: [] },
 };
 
 const uri = (id: string) => ({ type: "uri", value: `http://www.wikidata.org/entity/${id}` });
@@ -56,6 +64,16 @@ function answer(query: string): object[] {
   if (query.includes("geof:distance") && query.includes("?until")) return exhibitionRows(["Q100", "Q103"]);
   if (query.includes("geof:distance")) {
     return [{ venue: uri("Q200"), location: lit("Point(8.4 49.01)"), count: lit("3") }];
+  }
+  if (query.includes("?until")) return exhibitionRows(["Q101", "Q104", "Q105"]);
+  if (query.includes("?country")) {
+    return [
+      { item: uri("Q200"), country: uri("Q901") }, { item: uri("Q200"), location: lit("Point(8.4 49.01)") },
+      { item: uri("Q201"), location: lit("Point(2.3 48.8)") },
+    ];
+  }
+  if (query.includes('"creator" AS ?kind') && query.includes("?item")) {
+    return [{ item: uri("Q104"), kind: lit("creator"), value: uri("Q400") }];
   }
   if (query.includes("?cityDescription")) {
     return listed("city").includes("Q900") ? [{ city: uri("Q900"), cityDescription: lit("erfundene Stadt") }] : [];

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchDetails, fetchNearby, searchEverything } from "../../src/wikidata/api";
+import { fetchCurrent, fetchDetails, fetchNearby, searchEverything } from "../../src/wikidata/api";
 import { parseRetryAfter, resetRateLimit, sparql, type Row } from "../../src/wikidata/client";
 import { parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseWorkDetails, parseWorks } from "../../src/wikidata/parse";
 import { exhibitionsQuery, labelsQuery, matching, nearbyVenuesQuery, sanitizeSearch } from "../../src/wikidata/queries";
@@ -286,4 +286,30 @@ describe("nearby", () => {
     expect(running).toEqual([]);
     expect(venues).toHaveLength(2);
   });
+});
+
+it("collects running exhibitions with their connections and places", async () => {
+  const row = (id: string, end: string) => ({
+    ex: uri(id), venue: uri("Q7"),
+    start: lit("2026-01-01T00:00:00Z"), startPrecision: lit("11"), end: lit(`${end}T00:00:00Z`), endPrecision: lit("11"),
+  });
+  vi.stubGlobal("fetch", vi.fn(async (input: unknown, init?: RequestInit) => {
+    const { query } = asked(input, init);
+    if (query.includes("?until")) return reply([row("Q1", "2026-12-31"), row("Q2", "2026-02-01")]);
+    if (query.includes('"creator"')) {
+      return reply([["creator", "Q3"], ["work", "Q4"], ["subject", "Q5"]].map(([kind, id]) =>
+        ({ item: uri("Q1"), kind: lit(kind!), value: uri(id!) })));
+    }
+    if (query.includes("?country")) {
+      return reply([{ item: uri("Q7"), country: uri("Q6") }, { item: uri("Q7"), location: lit("POINT(8.400000 49.000000)") }]);
+    }
+    return reply([]);
+  }));
+  const current = await fetchCurrent("2026-06-15");
+  vi.unstubAllGlobals();
+  expect(current).toMatchObject([{
+    base: { id: "Q1" }, creatorIds: ["Q3"], workIds: ["Q4"], subjectIds: ["Q5"], countries: [{ id: "Q6" }],
+    positions: [{ lat: 49, lon: 8.4 }],
+  }]);
+  expect(current).toHaveLength(1);
 });

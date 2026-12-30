@@ -1,16 +1,16 @@
-import { phaseOf } from "../domain/exhibitions";
+import { isCurrent, phaseOf } from "../domain/exhibitions";
 import { todayIso } from "../domain/fuzzyDate";
 import { COARSENING_ERROR_KM, coarsen, distanceKm, type Position } from "../domain/geo";
 import { similarity, splitQuery, type QueryParts } from "../domain/query";
 import { tokenize } from "../domain/text";
 import type {
-  Artist, Creator, Exhibition, ExhibitionBase, Info, Labels, Lang, Named, PlaceKind, Qid, Work, WorkDetails,
+  Artist, Creator, CurrentExhibition, Exhibition, ExhibitionBase, Info, Labels, Lang, Named, PlaceKind, Qid, Work, WorkDetails,
 } from "../domain/types";
 import { sparql } from "./client";
 import { fetchPictures } from "./commons";
 import {
   earliestOf, emptyInfo, parseCreators, parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseResolved,
-  parseWorkDetails, parseWorks, qidOf, type Names, type RawInfo,
+  parseWorkDetails, parseWorks, qidOf, type Names, type RawExhibition, type RawInfo,
 } from "./parse";
 import * as q from "./queries";
 import { entitySearch, fullText } from "./search";
@@ -44,8 +44,8 @@ async function fetchNames(ids: Iterable<Qid>): Promise<NameLookup> {
 
 const named = (id: Qid, names: NameLookup): Named => ({ id, labels: names(id).labels });
 
-async function fetchBases(selection: string): Promise<ExhibitionBase[]> {
-  const raw = parseExhibitions(await sparql(q.exhibitionsQuery(selection)));
+async function fetchBases(selection: string, keep: (raw: RawExhibition) => boolean = () => true): Promise<ExhibitionBase[]> {
+  const raw = parseExhibitions(await sparql(q.exhibitionsQuery(selection))).filter(keep);
   const names = await fetchNames(raw.flatMap((ex) => [ex.id, ...ex.venueIds]));
   return raw.map(({ venueIds, ...ex }) => ({
     ...ex,
@@ -251,6 +251,33 @@ export async function fetchNearby(position: Position, radiusKm: number, today = 
     })
     .sort((a, b) => a.distanceKm - b.distanceKm);
   return { running, venues };
+}
+
+/** All running exhibitions worldwide. There are few enough to compare them with the visits on the device. */
+export async function fetchCurrent(today = todayIso()): Promise<CurrentExhibition[]> {
+  const bases = await fetchBases(q.recentlyAnywhere(Number(today.slice(0, 4))), (raw) => isCurrent(raw, today));
+  if (bases.length === 0) return [];
+  const venueIds = unite(bases.map(({ venues }) => venues.map(({ id }) => id)));
+  const [connections, locations] = await Promise.all([
+    Promise.all(chunk(bases.map(({ id }) => id), LABEL_CHUNK).map((part) => sparql(q.connectionsQuery(part)))),
+    Promise.all(chunk(venueIds, LABEL_CHUNK).map((part) => sparql(q.locationsQuery(part)))),
+  ]);
+  const places = locations.flat().map((row) => ({
+    venue: qidOf(row, "item"), country: qidOf(row, "country"), position: parsePoint(row.location?.value),
+  }));
+  const names = await fetchNames(places.flatMap(({ country }) => country ?? []));
+  return bases.map((base) => {
+    const own = connections.flat().filter((row) => qidOf(row, "item") === base.id);
+    const ids = (kind: string) =>
+      [...new Set(own.flatMap((row) => (row.kind?.value === kind ? qidOf(row, "value") ?? [] : [])))];
+    const here = places.filter(({ venue }) => base.venues.some(({ id }) => id === venue));
+    return {
+      base,
+      workIds: ids("work"), creatorIds: ids("creator"), subjectIds: ids("subject"),
+      countries: unite([here.flatMap(({ country }) => country ?? [])]).map((id) => named(id, names)),
+      positions: here.flatMap(({ position }) => position ?? []),
+    };
+  });
 }
 
 export interface Details {

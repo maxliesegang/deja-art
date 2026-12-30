@@ -14,10 +14,12 @@ export interface VisitInput {
 const UNKNOWN_VENUE = "unknown";
 
 /** Mount it only while open, so that every opening starts with fresh values. */
-export function VisitDialog({ exhibition, initial, onSave, onDelete, onClose }: {
+export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, onClose }: {
   /** Undefined if the exhibition is not cached; then only the date can be edited. */
   exhibition: ExhibitionBase | undefined;
   initial?: VisitInput;
+  /** Someone is there right now, so only the venue is asked for. */
+  checkIn?: boolean;
   onSave: (input: VisitInput) => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -65,7 +67,7 @@ export function VisitDialog({ exhibition, initial, onSave, onDelete, onClose }: 
 
   const monthName = new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" });
   return (
-    <Sheet title={t.visit.title} isOpen onClose={onClose}>
+    <Sheet title={checkIn ? t.visit.whereNow : t.visit.title} isOpen onClose={onClose}>
       <form
         noValidate
         onSubmit={(event) => {
@@ -73,7 +75,7 @@ export function VisitDialog({ exhibition, initial, onSave, onDelete, onClose }: 
           save();
         }}
       >
-        <RadioGroup
+        {!checkIn && <RadioGroup
           className="segments"
           value={precision}
           onChange={(value) => { setPrecision(value as FuzzyDate["precision"]); setError(null); }}
@@ -84,9 +86,9 @@ export function VisitDialog({ exhibition, initial, onSave, onDelete, onClose }: 
               <Radio key={value} value={value}>{t.visit[value]}</Radio>
             ))}
           </div>
-        </RadioGroup>
+        </RadioGroup>}
 
-        {precision !== "unknown" && (
+        {!checkIn && precision !== "unknown" && (
           <div className="fields">
             {precision === "day" && (
               <div>
@@ -124,14 +126,14 @@ export function VisitDialog({ exhibition, initial, onSave, onDelete, onClose }: 
 
         {mustChoose && (
           <RadioGroup className="choices" value={venue} onChange={(value) => { setVenue(value); setError(null); }}>
-            <Label>{t.visit.venue}</Label>
+            <Label className={checkIn ? "visually-hidden" : "react-aria-Label"}>{checkIn ? t.visit.whereNow : t.visit.venue}</Label>
             {venues.map((item) => <Radio key={item.id} value={item.id}>{format.name(item)}</Radio>)}
-            <Radio value={UNKNOWN_VENUE}>{t.visit.venueUnknown}</Radio>
+            {!checkIn && <Radio value={UNKNOWN_VENUE}>{t.visit.venueUnknown}</Radio>}
           </RadioGroup>
         )}
 
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" className="button primary wide">{t.common.save}</Button>
+        <Button type="submit" className="button primary wide">{checkIn ? t.exhibition.here : t.common.save}</Button>
         {onDelete && <Button className="button danger wide" onPress={onDelete}>{t.common.delete}</Button>}
       </form>
     </Sheet>

@@ -4,7 +4,7 @@ const n = (count: number, one: string, many: string) => `${count} ${count === 1 
 
 export const de = {
   languageName: "Deutsch",
-  nav: { label: "Hauptmenü", home: "Start", visits: "Besuche", more: "Mehr" },
+  nav: { label: "Hauptmenü", home: "Start", discover: "Entdecken", visits: "Besuche", more: "Mehr" },
   common: {
     cancel: "Abbrechen",
     save: "Speichern",
@@ -82,6 +82,8 @@ export const de = {
     noMatch: "Hier ist nichts Passendes dabei.",
     noneAt: (name: string) => `Für ${name} sind in Wikidata keine Ausstellungen erfasst.`,
     phases: { running: "Läuft gerade", upcoming: "Demnächst", past: "Vergangen", undated: "Ohne Datum" },
+    ends: (date: string, _precision: "day" | "month" | "year") => `Bis ${date}`,
+    endsSoon: (date: string) => `Endet am ${date}`,
     visited: "Besucht",
   },
   links: {
@@ -102,6 +104,24 @@ export const de = {
     wider: (km: number) => `Bis ${km} km suchen`,
     within: (km: number) => `Orte mit erfassten Ausstellungen im Umkreis von ${km} km`,
     count: (count: number) => n(count, "Ausstellung", "Ausstellungen"),
+  },
+  discover: {
+    title: "Entdecken",
+    lead: "Ausstellungen, die gerade laufen",
+    searching: "Laufende Ausstellungen werden geladen …",
+    matches: "Passt zu deinen Besuchen",
+    subject: "Gemeinsames Thema",
+    museum: "In einem Museum, das du kennst",
+    noVisits: "Trag ein paar Besuche ein. Dann stehen hier laufende Ausstellungen mit Namen, Werken oder Themen, die du schon kennst.",
+    noMatches: "Gerade läuft nichts, was erkennbar zu deinen Besuchen passt. Mit jedem weiteren Besuch steigen die Chancen.",
+    near: "In deiner Nähe",
+    nearNote: "Dein Standort bleibt dabei auf deinem Gerät.",
+    locating: "Dein Standort wird bestimmt …",
+    noneNear: (km: number) => `Im Umkreis von ${km} km ist gerade keine laufende Ausstellung erfasst.`,
+    others: "Weitere weltweit",
+    coverage: (count: number) =>
+      `${count === 1 ? "In Wikidata ist gerade 1 laufende Ausstellung mit Enddatum erfasst." : `In Wikidata sind gerade ${count} laufende Ausstellungen mit Enddatum erfasst.`} Viele fehlen noch.`,
+    none: "In Wikidata ist gerade keine laufende Ausstellung erfasst.",
   },
   exhibition: {
     back: "Zurück",
@@ -150,6 +170,7 @@ export const de = {
   },
   visit: {
     title: "Wann warst du dort?",
+    whereNow: "Wo bist du gerade?",
     precision: "Wie genau weißt du es?",
     day: "Tag",
     month: "Monat",
@@ -201,6 +222,7 @@ export const de = {
       "Ausstellungen und Werke lädt die App direkt von Wikidata, Bilder von Wikimedia Commons. Die Wikimedia Foundation sieht dabei wie bei jedem Seitenaufruf deine IP-Adresse und welche Bilder, Werke, Ausstellungen, Personen, Museen, Städte oder Suchwörter abgefragt werden. Wann du wo warst, wird nicht übertragen.",
       "Die Suche auf der Startseite läuft nur auf deinem Gerät.",
       "„In meiner Nähe“ schickt deinen Standort nur auf etwa 10 km gerundet an Wikidata.",
+      "„Entdecken“ lädt für alle dieselbe Liste laufender Ausstellungen. Was davon zu deinen Besuchen passt und wie weit es entfernt ist, berechnet nur dein Gerät.",
       "Links zu Museen und Wikipedia öffnen fremde Websites. Bis du sie antippst, wird von dort nichts geladen.",
     ],
     data: "Woher die Daten kommen",

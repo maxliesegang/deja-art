@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Artist, Creator, Exhibition, ExhibitionBase, Info, Labels, Picture, PlaceKind, Qid, Visit, Work, WorkDetails } from "../domain/types";
+import type { Artist, Creator, CurrentExhibition, Exhibition, ExhibitionBase, Info, Labels, Picture, PlaceKind, Qid, Visit, Work, WorkDetails } from "../domain/types";
 import type { Library } from "../domain/sightings";
 import type { ArtistDetails, Details, FetchedWork, PlaceDetails } from "../wikidata/api";
 
@@ -22,6 +22,13 @@ export interface Thumbnail {
   fetchedAt: string;
 }
 
+/** All running exhibitions. Always replaced as a whole, so there is only one entry. */
+export interface CurrentList {
+  key: "all";
+  items: CurrentExhibition[];
+  fetchedAt: string;
+}
+
 export const placeKey = (kind: PlaceKind, id: Qid) => `${kind}:${id}`;
 
 class Database extends Dexie {
@@ -35,6 +42,7 @@ class Database extends Dexie {
   artists!: Table<Artist, Qid>;
   thumbnails!: Table<Thumbnail, string>;
   workDetails!: Table<WorkDetails, Qid>;
+  current!: Table<CurrentList, string>;
 
   constructor() {
     super("exhibition-visits");
@@ -58,11 +66,12 @@ class Database extends Dexie {
         await change.table<Exhibition>("exhibitions").toCollection().modify((exhibition) => { exhibition.extra = null; });
       });
     this.version(5).stores({ workDetails: "id" });
+    this.version(6).stores({ current: "key" });
   }
 }
 
 export const db = new Database();
-const cacheTables = [db.exhibitions, db.works, db.creators, db.places, db.artists, db.thumbnails, db.workDetails];
+const cacheTables = [db.exhibitions, db.works, db.creators, db.places, db.artists, db.thumbnails, db.workDetails, db.current];
 
 /** Updates list data without losing works and creators that were already loaded. */
 export async function saveBases(bases: ExhibitionBase[]): Promise<void> {
@@ -109,6 +118,9 @@ export async function saveWork({ exhibitions, ...details }: FetchedWork): Promis
     });
   });
 }
+
+export const saveCurrent = (items: CurrentExhibition[]) =>
+  db.current.put({ key: "all", items, fetchedAt: new Date().toISOString() });
 
 /** Cities worth going back to, latest first. */
 export async function recentCities(limit: number): Promise<Place[]> {
