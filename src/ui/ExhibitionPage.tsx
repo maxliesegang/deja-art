@@ -103,6 +103,11 @@ export function ExhibitionPage({ id }: { id: Qid }) {
   const place = (work: Work) => Math.min(artists.length, ...work.creatorIds.flatMap((id) => position.get(id) ?? []));
   const hung = [...works].sort((a, b) =>
     place(a) - place(b) || (a.inception.value ?? "9").localeCompare(b.inception.value ?? "9"));
+  // The list of names starts with those who shaped the exhibition; equal numbers stay in order of name.
+  const workCount = new Map<Qid, number>();
+  for (const id of works.flatMap(({ creatorIds }) => creatorIds)) workCount.set(id, (workCount.get(id) ?? 0) + 1);
+  const byWorkCount = [...artists].sort((a, b) =>
+    Number(isIdentifiable(b.id)) - Number(isIdentifiable(a.id)) || (workCount.get(b.id) ?? 0) - (workCount.get(a.id) ?? 0));
   // In a solo exhibition, the name above the list is enough.
   const solo = artists.length === 1 && works.every(({ creatorIds }) => creatorIds.length === 1);
   const workCreators: Map<Qid, Creator> | null = solo ? null : creators;
@@ -173,7 +178,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
         {loaded && artists.length > 0 && (
           <section>
             <SectionTitle count={artists.length}>{t.exhibition.creators}</SectionTitle>
-            <MoreList className="tags" items={artists} name="artists" step={12}>
+            <MoreList className="tags" items={byWorkCount} name="artists" step={12}>
               {(artist) => <ArtistTag key={artist.id} artist={artist} />}
             </MoreList>
           </section>

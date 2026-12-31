@@ -646,3 +646,9 @@ test("the tagline shows only until the first visit", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "In welcher Ausstellung bist du?" })).toBeVisible();
   await expect(tagline).toHaveCount(0);
 });
+
+test("an exhibition names those with the most works first", async ({ page }) => {
+  await page.goto("#/exhibitions/Q100");
+  // By name alone, Ida would come first.
+  await expect(page.locator(".tags").getByRole("listitem")).toHaveText(["Zoé Prüfer", "Ida Ohnewerk"]);
+});
