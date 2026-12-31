@@ -310,7 +310,7 @@ export async function fetchDetails(requested: Qid[], now = new Date()): Promise<
   ]);
   const infos = await fetchInfo(bases.flatMap((ex) => [ex.id, ...ex.venueIds]));
   const names = await fetchNames([
-    ...[...infos.values()].flatMap((info) => [...info.subjectIds, ...info.curatorIds]),
+    ...[...infos.values()].flatMap((info) => [...info.subjectIds, ...info.curatorIds, ...info.organizerIds]),
     ...bases.flatMap((ex) => [ex.id, ...ex.venueIds]),
     ...[...works.values()].flatMap((work) => [work.id, ...work.collectionIds]),
     ...creatorIds,
@@ -330,6 +330,7 @@ export async function fetchDetails(requested: Qid[], now = new Date()): Promise<
           info: plainInfo(info),
           subjects: info?.subjectIds.map((id) => named(id, names)) ?? [],
           curators: info?.curatorIds.map((id) => named(id, names)) ?? [],
+          organizers: info?.organizerIds.map((id) => named(id, names)) ?? [],
           venues: Object.fromEntries(venueIds.map((id) => [id, plainInfo(infos.get(id))])),
         },
         workIds,

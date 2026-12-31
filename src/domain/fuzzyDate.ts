@@ -57,6 +57,16 @@ export function formatFuzzyDate(date: FuzzyDate, lang: Lang): string | null {
   }).format(instant);
 }
 
+/** A short form such as "Feb.–Juli 2020". Days are left out; years are used if a month is not known. */
+export function formatMonths(start: FuzzyDate, end: FuzzyDate, lang: Lang): string {
+  const known = [start, end].flatMap(({ value }) => value ?? []);
+  const month = known.every((value) => value.length > 4) ? { month: "short" as const } : {};
+  const format = new Intl.DateTimeFormat(lang, { timeZone: "UTC", year: "numeric", ...month });
+  const [from, to] = known.map((value) => Date.parse(value));
+  if (from === undefined) return "";
+  return to === undefined || to < from ? format.format(from) : format.formatRange(from, to);
+}
+
 /** Converts Wikidata's time value and precision (9 year, 10 month, 11 day). */
 export function fromWikidataTime(time: string, precision: number): Inception {
   const match = /^\+?(\d{4})-(\d{2})-(\d{2})T/.exec(time);

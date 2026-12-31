@@ -88,10 +88,11 @@ describe("parsing", () => {
       row("wikipedia", uriOf("https://fr.wikipedia.org/wiki/Test")),
       row("description", lit("Haus für Tests", "de")),
       row("curator", uri("Q5")),
+      row("organizer", uri("Q6")),
     ]).get("Q1");
     expect(info).toEqual({
       descriptions: { de: "Haus für Tests" }, website: "https://haus.example/", describedAt: null,
-      wikipedia: { fr: "https://fr.wikipedia.org/wiki/Test" }, subjectIds: [], curatorIds: ["Q5"],
+      wikipedia: { fr: "https://fr.wikipedia.org/wiki/Test" }, subjectIds: [], curatorIds: ["Q5"], organizerIds: ["Q6"],
     });
   });
 

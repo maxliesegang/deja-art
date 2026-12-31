@@ -1,5 +1,6 @@
-import { compareNewestFirst } from "./fuzzyDate";
-import type { Creator, Exhibition, Qid, Visit, Work } from "./types";
+import { visitWindow } from "./exhibitions";
+import { compareNewestFirst, todayIso } from "./fuzzyDate";
+import type { Creator, Exhibition, FuzzyDate, Qid, Visit, Work } from "./types";
 
 /** Everything the search and matching logic needs, as plain data. */
 export interface Library {
@@ -13,9 +14,15 @@ export interface Library {
 const NOT_A_PERSON: ReadonlySet<Qid> = new Set<Qid>(["Q4233718"]);
 export const isIdentifiable = (creatorId: Qid) => !NOT_A_PERSON.has(creatorId);
 
-export function sortVisits(visits: Visit[]): Visit[] {
+/** Newest first. A forgotten date is replaced by the exhibition's period; without one, the visit comes last. */
+export function sortVisits(visits: Visit[], exhibitions: Library["exhibitions"], today = todayIso()): Visit[] {
+  const dateOf = ({ date, exhibitionId }: Visit): FuzzyDate => {
+    const exhibition = exhibitions.get(exhibitionId);
+    const window = date.value === null && exhibition ? visitWindow(exhibition, today) : null;
+    return window ? (window.end.value === null ? window.start : window.end) : date;
+  };
   return [...visits].sort(
-    (a, b) => compareNewestFirst(a.date, b.date) || b.createdAt.localeCompare(a.createdAt),
+    (a, b) => compareNewestFirst(dateOf(a), dateOf(b)) || b.createdAt.localeCompare(a.createdAt),
   );
 }
 
@@ -41,7 +48,7 @@ export function indexSightings(library: Library, except?: Qid): SightingIndex {
     if (list) list.push(visit);
     else map.set(key, [visit]);
   };
-  for (const visit of sortVisits(library.visits)) {
+  for (const visit of sortVisits(library.visits, library.exhibitions)) {
     if (visit.exhibitionId === except) continue;
     const exhibition = library.exhibitions.get(visit.exhibitionId);
     if (!exhibition) continue;

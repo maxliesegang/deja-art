@@ -124,6 +124,8 @@ main { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 24px); }
 .sticker strong { font-size: 1.08rem; font-weight: 800; }
 .sticker.large { width: 84px; height: 84px; font-size: .95rem; }
 .sticker.large strong { font-size: 1.5rem; }
+.sticker.long strong { font-size: .88rem; }
+.sticker.large.long strong { font-size: 1.2rem; }
 .sticker.blank { background: none; border: 2px dashed var(--muted); color: var(--muted); }
 .own-visits, .result { outline: none; }
 .own-visits .sticker { animation: stick .28s cubic-bezier(.2, .9, .3, 1.2); }
@@ -217,7 +219,7 @@ a.row:hover .row-title, button.row:hover .row-title { text-decoration: underline
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 24px 14px; }
 .tile { display: flex; flex-direction: column; gap: 10px; }
 .tile img { width: 100%; height: auto; aspect-ratio: 1; padding: 10px; object-fit: contain; background: var(--panel); }
-.tile h3 { hyphens: auto; }
+.tile :is(h3, p) { hyphens: auto; }
 .tile p { font-size: .95rem; line-height: 1.35; margin-top: 3px; }
 .tile .credit { font-size: .78rem; }
 .tile:not(:has(> img)) { align-self: start; aspect-ratio: 1; padding: 14px; background: var(--panel); }
@@ -238,10 +240,18 @@ a.row:hover .row-title, button.row:hover .row-title { text-decoration: underline
 .links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .links a { display: inline-block; padding-block: 10px; }
 .external svg { margin-inline-start: 6px; }
-.about { display: grid; gap: 14px; }
 dl, dd { margin: 0; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 24px; }
+/* Like a museum label: what it is on the left, the answer on the right */
+dl > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 16px; align-items: baseline; padding-block: 9px; }
+dl > div + div { border-top: 1px solid var(--hair); }
 dt { color: var(--muted); font-size: .95rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag {
+  display: flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 4px;
+  background: var(--panel); font-weight: 600; line-height: 1.2; text-decoration: none;
+}
+.tags + .more { border-color: var(--hair); background: none; }
+a.tag:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .source { display: grid; gap: 12px; border-top: 2px solid var(--line); padding-top: 14px; font-size: .95rem; }
 .option { display: grid; gap: 12px; }
 .option + .option { border-top: 1px solid var(--hair); padding-top: 18px; margin-top: 4px; }

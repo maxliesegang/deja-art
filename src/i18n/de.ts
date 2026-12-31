@@ -89,7 +89,6 @@ export const de = {
   links: {
     website: "Website",
     moreAt: (host: string) => `Mehr auf ${host}`,
-    allHere: "Alle Ausstellungen hier",
   },
   nearby: {
     title: "In meiner Nähe",
@@ -140,7 +139,8 @@ export const de = {
     noWorks: "Für diese Ausstellung sind in Wikidata noch keine Werke erfasst.",
     subjects: "Themen",
     curators: "Kuratiert von",
-    venues: (count: number): string => (count === 1 ? "Ort" : "Orte"),
+    organizers: "Veranstaltet von",
+    about: "Über die Ausstellung",
     openWikidata: "Eintrag in Wikidata ansehen",
     lastUpdated: (date: string) => `Zuletzt aktualisiert: ${date}`,
     reload: "Neu laden",
@@ -149,6 +149,8 @@ export const de = {
     notLoaded: "Werke und Namen sind noch nicht geladen.",
   },
   work: {
+    about: "Über das Werk",
+    otherExhibitions: "Weitere Ausstellungen",
     materials: "Material",
     size: "Höhe × Breite",
     depicts: "Dargestellt",
@@ -178,6 +180,8 @@ export const de = {
     unknown: "Weiß ich nicht mehr",
     venue: "Wo warst du?",
     venueUnknown: "Weiß ich nicht mehr",
+    run: (period: string) => `Laufzeit: ${period}`,
+    someTime: "Irgendwann während der Laufzeit",
     outside: (period: string) => `Die Ausstellung lief ${period}. Stimmt das Datum?`,
     invalid: "Bitte gib ein gültiges Datum an, das nicht in der Zukunft liegt.",
     chooseVenue: "Bitte wähle aus, wo du warst.",

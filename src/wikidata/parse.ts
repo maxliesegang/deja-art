@@ -104,6 +104,7 @@ export const emptyInfo = (): Info => ({ descriptions: {}, website: null, describ
 export interface RawInfo extends Info {
   subjectIds: Qid[];
   curatorIds: Qid[];
+  organizerIds: Qid[];
 }
 
 /** Of several addresses always takes the same one: secure first, then the shortest. */
@@ -116,13 +117,14 @@ export function parseInfo(rows: Row[]): Map<Qid, RawInfo> {
     const id = qidOf(row, "item");
     const value = row.value;
     if (!id || !value) continue;
-    const info = result.get(id) ?? { ...emptyInfo(), subjectIds: [], curatorIds: [] };
+    const info = result.get(id) ?? { ...emptyInfo(), subjectIds: [], curatorIds: [], organizerIds: [] };
     result.set(id, info);
     const url = safeUrl(value.value);
     const kind = row.kind?.value;
     if (kind === "description") info.descriptions[value["xml:lang"] ?? "und"] = value.value;
     if (kind === "subject") pushUnique(info.subjectIds, qidOf(row, "value"));
     if (kind === "curator") pushUnique(info.curatorIds, qidOf(row, "value"));
+    if (kind === "organizer") pushUnique(info.organizerIds, qidOf(row, "value"));
     if (url && kind === "wikipedia") info.wikipedia[new URL(url).hostname.split(".")[0]!] = url;
     if (url && (kind === "website" || kind === "describedAt")) {
       info[kind] = [url, info[kind] ?? url].sort(byPreference)[0]!;

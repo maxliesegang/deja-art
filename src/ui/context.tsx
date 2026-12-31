@@ -1,7 +1,8 @@
 import { createContext, useContext } from "react";
 import { pickLabel } from "../domain/labels";
-import type { Creator, FuzzyDate, Inception, Labels, Lang, Named, Qid, Visit, Work } from "../domain/types";
-import { formatFuzzyDate } from "../domain/fuzzyDate";
+import type { Creator, ExhibitionBase, FuzzyDate, Inception, Labels, Lang, Named, Qid, Visit, Work } from "../domain/types";
+import { visitWindow } from "../domain/exhibitions";
+import { formatFuzzyDate, formatMonths, todayIso } from "../domain/fuzzyDate";
 import type { Library } from "../domain/sightings";
 import { messages, type Messages } from "../i18n";
 import type { Nearby } from "./nearby";
@@ -28,9 +29,20 @@ export function useApp() {
 function createFormat(lang: Lang, t: Messages) {
   const name = (item: { id: Qid; labels: Labels }) => pickLabel(item.labels, lang) ?? t.common.untitled(item.id);
   const date = (value: FuzzyDate) => formatFuzzyDate(value, lang) ?? t.common.unknownDate;
+  /** Stands in for the date of a visit nobody remembers exactly. */
+  const run = (exhibition: ExhibitionBase): string | null => {
+    const window = visitWindow(exhibition, todayIso());
+    if (!window) return null;
+    const months = formatMonths(window.start, window.end, lang)
+      // Breaks after the dash only. Intl uses several kinds of spaces.
+      .replace(/\s/g, "\u00a0").replace("–\u00a0", "– ");
+    return t.visit.run(window.end.value === null ? t.common.from(months)
+      : window.start.value === null ? t.common.until(months) : months);
+  };
   return {
     name,
     date,
+    run,
     names: (items: Named[]) => items.map(name).join(", "),
     /** Breaks between the dates only, never within one. */
     period: (start: FuzzyDate, end: FuzzyDate): string | null => {
@@ -66,7 +78,7 @@ function createFormat(lang: Lang, t: Messages) {
       return {
         title: (exhibition && pickLabel(exhibition.labels, lang)) ?? visit.titleSnapshot,
         venue: (venue && pickLabel(venue.labels, lang)) ?? visit.venueSnapshot,
-        date: date(visit.date),
+        date: (visit.date.value === null && exhibition && run(exhibition)) || date(visit.date),
       };
     },
     timestamp: (iso: string) =>

@@ -50,6 +50,7 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
 
   const range = dateRange(date);
   const valid = isValidFuzzyDate(date) && (!range || range.first <= today);
+  const period = exhibition && format.period(exhibition.start, exhibition.end);
   const from = exhibition && dateRange(exhibition.start);
   const outside = valid && range && ((from && range.last < from.first) || (end && range.first > end.last));
 
@@ -75,6 +76,7 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
           save();
         }}
       >
+        {!checkIn && exhibition && period && <p>{t.visit.run(period)}</p>}
         {!checkIn && <RadioGroup
           className="segments"
           value={precision}
@@ -120,8 +122,8 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
           </div>
         )}
 
-        {outside && exhibition && (
-          <Notice>{t.visit.outside(format.period(exhibition.start, exhibition.end) ?? "")}</Notice>
+        {outside && period && (
+          <Notice>{t.visit.outside(period)}</Notice>
         )}
 
         {mustChoose && (

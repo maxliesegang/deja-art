@@ -96,7 +96,10 @@ test("touring exhibition asks where you were", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("Bitte wähle aus, wo du warst.");
   await page.getByRole("dialog").getByText("Zweites Haus").click();
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Datum unbekannt, Zweites Haus")).toBeVisible();
+  await expect(page.getByText("Irgendwann während der Laufzeit, Zweites Haus")).toBeVisible();
+  // Elsewhere, the period of the exhibition stands in for the forgotten date.
+  await tab(page, "Besuche");
+  await expect(page.locator(".history .muted")).toHaveText("Laufzeit: Jan.–Dez. 2017");
 });
 
 test("a past exhibition suggests its year, and the visit can be edited on its page", async ({ page }) => {
@@ -248,12 +251,25 @@ test("a museum shows its links and exhibitions", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
 });
 
+test("a museum also lists what it shows elsewhere, and the place stays clear", async ({ page }) => {
+  await page.goto("#/museums/Q200");
+  const elsewhere = page.getByRole("link", { name: /Etwas ganz anderes/ });
+  await expect(elsewhere).toContainText("Zweites Haus");
+  await elsewhere.click();
+  await expect(page.getByRole("link", { name: "Zweites Haus", exact: true })).toBeVisible();
+  await expect(page.getByText("Veranstaltet von Testmuseum")).toBeVisible();
+  // Not repeated where the organiser is the venue.
+  await page.goto("#/exhibitions/Q100");
+  await expect(page.getByRole("heading", { name: "Erfasste Werke 2" })).toBeVisible();
+  await expect(page.getByText("Veranstaltet von")).toHaveCount(0);
+});
+
 test("exhibition shows background only where it adds something", async ({ page }) => {
   await page.goto("#/exhibitions/Q100");
   await expect(page.getByRole("link", { name: "Mehr auf testmuseum.example" })).toHaveAttribute("href", "https://www.testmuseum.example/farbe");
   await expect(page.getByText("Farbenlehre")).toBeVisible();
   await expect(page.getByText("Kunstausstellung im Testmuseum")).toHaveCount(0);
-  await page.getByRole("link", { name: "Alle Ausstellungen hier" }).click();
+  await page.getByRole("link", { name: "Testmuseum", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Testmuseum" })).toBeVisible();
   await page.goto("#/exhibitions/Q101");
   await expect(page.getByText("Ausstellung über Licht und erfundene Farben")).toBeVisible();
@@ -323,7 +339,8 @@ test("a work has its own page, with or without a picture", async ({ page, wikida
   await expect(page.getByText("50 × 40,5 cm")).toBeVisible();
   const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
   await expect(section("In deinen Besuchen").getByRole("link", { name: /2019, Zweites Haus/ })).toBeVisible();
-  await expect(section("Erfasste Ausstellungen").getByRole("listitem")).toHaveCount(2);
+  // The visited exhibition is not listed twice.
+  await expect(section("Weitere Ausstellungen").getByRole("listitem")).toHaveCount(1);
 
   await page.goBack();
   // Known from the exhibition, so there is something to read even without a connection.

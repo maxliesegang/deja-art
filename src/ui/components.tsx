@@ -4,7 +4,7 @@ import {
   Button, Dialog, Heading, Input, Label, Modal, ModalOverlay, SearchField,
 } from "react-aria-components";
 import { ENDS_SOON_DAYS, WIKIDATA_ENTITY_URL } from "../config";
-import { endsWithin, phaseOf } from "../domain/exhibitions";
+import { endsWithin, phaseOf, visitWindow } from "../domain/exhibitions";
 import { isIdentifiable } from "../domain/sightings";
 import {
   LANGUAGES, type Creator, type ExhibitionBase, type FuzzyDate, type Info, type Lang, type Named, type Picture,
@@ -46,8 +46,16 @@ export function SectionTitle({ count, children }: { count?: number; children: Re
   return <h2>{children}{count ? <> <span className="count">{count.toLocaleString(lang)}</span></> : null}</h2>;
 }
 
-function stickerText({ value, precision }: FuzzyDate, lang: Lang): [string, string] {
-  if (value === null) return ["", "?"];
+/** The year an exhibition ran, or "2019/20", as long as it narrows a forgotten date down. */
+function yearsOf(exhibition: ExhibitionBase | undefined, today: string): string | null {
+  const window = exhibition && visitWindow(exhibition, today);
+  const [start, end] = [window?.start.value?.slice(0, 4), window?.end.value?.slice(0, 4)];
+  if (!start || !end) return null;
+  return start === end ? start : Number(end) - Number(start) === 1 ? `${start}/${end.slice(2)}` : null;
+}
+
+function stickerText({ value, precision }: FuzzyDate, years: string | null, lang: Lang): [string, string] {
+  if (value === null) return years ? ["?", years] : ["", "?"];
   const [year = "", month = "1", day = ""] = value.split("-");
   if (precision === "year") return ["", year];
   const name = new Intl.DateTimeFormat(lang, { month: "short", timeZone: "UTC" })
@@ -58,14 +66,11 @@ function stickerText({ value, precision }: FuzzyDate, lang: Lang): [string, stri
 
 /** The admission sticker. Decorative: the date is always written out next to it. */
 export function Sticker({ id, date, large }: { id: Qid; date: FuzzyDate; large?: boolean }) {
-  const { lang } = useApp();
-  const [top, bottom] = stickerText(date, lang);
-  // Slightly crooked, like stuck on by hand.
-  const tilt = (Number(id.slice(1)) % 5) * 4 - 8;
+  const { lang, library } = useApp();
+  const [top, bottom] = stickerText(date, yearsOf(library?.exhibitions.get(id), useToday()), lang);
   return (
     <span
-      className={`sticker ${stickerColor(id)} ${large ? "large" : ""}`}
-      style={{ rotate: `${tilt}deg` }}
+      className={`sticker ${stickerColor(id)} ${large ? "large" : ""} ${bottom.length > 4 ? "long" : ""}`}
       aria-hidden="true"
     >
       {top && <span>{top}</span>}
@@ -211,6 +216,13 @@ export function ArtistRow({ artist }: { artist: Named }) {
     : <span className="row">{name}</span>;
 }
 
+/** Many names in little space, for lists where only the name counts. */
+export function ArtistTag({ artist }: { artist: Named }) {
+  const { format } = useApp();
+  const name = format.name(artist);
+  return <li>{isIdentifiable(artist.id) ? <a className="tag" href={paths.artist(artist.id)}>{name}</a> : <span className="tag">{name}</span>}</li>;
+}
+
 function BackButton() {
   const { t } = useApp();
   return (
@@ -255,6 +267,27 @@ export function SourceFoot({ id, updatedAt, running, onReload, children }: {
   );
 }
 
+/** What is recorded about an exhibition or a work, laid out like a museum label. */
+export function About({ title, description, facts, children }: {
+  title: string;
+  description?: string | null;
+  facts: { label: string; text: string | null | undefined | false }[];
+  children?: ReactNode;
+}) {
+  const known = facts.filter(({ text }) => text);
+  if (!description && known.length === 0 && !children) return null;
+  return (
+    <section>
+      <SectionTitle>{title}</SectionTitle>
+      {description && <p>{description}</p>}
+      {known.length > 0 && (
+        <dl>{known.map(({ label, text }) => <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
+      )}
+      {children}
+    </section>
+  );
+}
+
 /** Links to the official page and Wikipedia, as far as they are recorded. */
 export function InfoLinks({ info, website }: { info: Info; website?: string }) {
   const { t, lang } = useApp();
@@ -288,11 +321,13 @@ export function MoreList<T>({ items, step = 30, className, children }: {
 }) {
   const { t } = useApp();
   const [limit, setLimit] = useState(step);
-  const rest = items.length - limit;
+  // One or two more take no more space than the button would.
+  const shown = items.length - limit <= 2 ? items.length : limit;
+  const rest = items.length - shown;
   const next = Math.max(step, MORE_AT_ONCE);
   return (
     <>
-      <ul className={className}>{items.slice(0, limit).map(children)}</ul>
+      <ul className={className}>{items.slice(0, shown).map(children)}</ul>
       {rest > 0 && (
         <Button className="button quiet more" onPress={() => setLimit(limit + next)}>
           {t.common.showMore(Math.min(rest, next))}

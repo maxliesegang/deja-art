@@ -17,7 +17,7 @@ export function HistoryPage() {
   const { t, format, library } = useApp();
   const [editing, setEditing] = useState<Visit | null>(null);
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
-  const visits = sortVisits(library?.visits ?? []);
+  const visits = library ? sortVisits(library.visits, library.exhibitions) : [];
 
   const exportVisits = async () => {
     const backup = createBackup(visits, new Date().toISOString());

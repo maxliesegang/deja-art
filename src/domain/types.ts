@@ -66,6 +66,8 @@ export interface Extra {
   info: Info;
   subjects: Named[];
   curators: Named[];
+  /** Missing in entries stored before the app knew about organisers. Never says where the exhibition is. */
+  organizers?: Named[];
   venues: Record<Qid, Info>;
 }
 

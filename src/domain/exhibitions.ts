@@ -1,6 +1,6 @@
-import { compareNewestFirst, dateRange } from "./fuzzyDate";
+import { compareNewestFirst, dateRange, UNKNOWN_DATE } from "./fuzzyDate";
 import { tokenize, normalize } from "./text";
-import type { ExhibitionBase } from "./types";
+import type { Exhibition, ExhibitionBase, FuzzyDate, Named } from "./types";
 
 type Period = Pick<ExhibitionBase, "start" | "end">;
 
@@ -21,6 +21,13 @@ export function phaseOf(exhibition: Period, today: string): Phase {
 export const endsWithin = ({ end }: Period, days: number, today: string): boolean =>
   end.precision === "day" && end.value !== null && end.value >= today
   && Date.parse(end.value) - Date.parse(today) <= days * 24 * 60 * 60 * 1000;
+
+/** When a visit without a date can have been. An end still to come is left out, because it says nothing about the past. */
+export function visitWindow({ start, end }: Period, today: string): Period | null {
+  const last = dateRange(end)?.last;
+  const past: FuzzyDate = last && last <= today ? end : UNKNOWN_DATE;
+  return start.value === null && past.value === null ? null : { start, end: past };
+}
 
 const MAX_YEARS = 10;
 
@@ -58,6 +65,10 @@ export function groupByPhase<T extends ExhibitionBase>(
       }),
   })).filter(({ items }) => items.length > 0);
 }
+
+/** Only those that are not also the venue: most museums organise their own exhibitions. */
+export const otherOrganizers = ({ venues, extra }: Pick<Exhibition, "venues" | "extra">): Named[] =>
+  (extra?.organizers ?? []).filter(({ id }) => !venues.some((venue) => venue.id === id));
 
 /** Hits in title or venue first, then those only connected to the words; both newest first. */
 export function rankMatches<T extends ExhibitionBase>(exhibitions: T[], input: string): { direct: T[]; other: T[] } {

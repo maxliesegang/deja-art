@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { usefulDescription } from "../domain/description";
-import { mayBeOpen } from "../domain/exhibitions";
-import { sortVisits } from "../domain/sightings";
-import type { Qid, Visit } from "../domain/types";
+import { mayBeOpen, otherOrganizers, phaseOf } from "../domain/exhibitions";
+import { isIdentifiable, sortVisits } from "../domain/sightings";
+import type { Creator, Qid, Visit, Work } from "../domain/types";
 import { needsDetails, refreshExhibition, refreshThumbnails, type RefreshResult } from "../services/sync";
 import { addVisit } from "../services/visits";
 import { db } from "../storage/db";
 import {
-  ArtistRow, EditButton, InfoLinks, Loading, MoreList, Notice, PageHead, PlaceRow, SectionTitle, SourceFoot, Sticker,
+  About, ArtistTag, EditButton, InfoLinks, Loading, MoreList, Notice, PageHead, SectionTitle, SourceFoot, Sticker,
   stickerColor, WorkItem,
 } from "./components";
 import { useApp } from "./context";
@@ -62,7 +62,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
     if (files.length > 0 && online) refreshThumbnails(files).catch(() => undefined);
   }, [files.join("|"), data?.exhibition.detailsFetchedAt, online]);
 
-  const visits = sortVisits(library?.visits.filter((visit) => visit.exhibitionId === id) ?? []);
+  const visits = library ? sortVisits(library.visits.filter((visit) => visit.exhibitionId === id), library.exhibitions) : [];
   // The button that opened the dialog is gone after the first visit, so the focus moves to the result.
   useEffect(() => {
     if (saved) ownVisits.current?.focus({ preventScroll: true });
@@ -88,13 +88,26 @@ export function ExhibitionPage({ id }: { id: Qid }) {
   const { exhibition, works, creators, pictures } = data;
   const loaded = exhibition.detailsFetchedAt !== null;
   const { extra } = exhibition;
-  const description = usefulDescription(extra?.info.descriptions[lang], [exhibition, ...exhibition.venues].map(format.name));
+  const organizers = otherOrganizers(exhibition);
+  const description = usefulDescription(extra?.info.descriptions[lang], [exhibition, ...exhibition.venues, ...organizers].map(format.name));
   // Decided by what is recorded, not by what has loaded, so the layout does not switch later.
   const asGallery = works.filter(({ imageFile }) => imageFile).length * MIN_PICTURE_SHARE >= works.length;
   const facts = [
-    { label: t.exhibition.subjects, items: extra?.subjects ?? [] },
-    { label: t.exhibition.curators, items: extra?.curators ?? [] },
-  ].filter(({ items }) => items.length > 0);
+    { label: t.exhibition.subjects, text: format.names(extra?.subjects ?? []) },
+    { label: t.exhibition.curators, text: format.names(extra?.curators ?? []) },
+  ];
+  // Wikidata has no order of its own. By name, an artist's works hang together and a label is quick to find.
+  const artists = [...creators.values()].sort((a, b) =>
+    Number(isIdentifiable(b.id)) - Number(isIdentifiable(a.id)) || format.name(a).localeCompare(format.name(b), lang));
+  const position = new Map(artists.map(({ id }, i) => [id, i]));
+  const place = (work: Work) => Math.min(artists.length, ...work.creatorIds.flatMap((id) => position.get(id) ?? []));
+  const hung = [...works].sort((a, b) =>
+    place(a) - place(b) || (a.inception.value ?? "9").localeCompare(b.inception.value ?? "9"));
+  // In a solo exhibition, the name above the list is enough.
+  const solo = artists.length === 1 && works.every(({ creatorIds }) => creatorIds.length === 1);
+  const workCreators: Map<Qid, Creator> | null = solo ? null : creators;
+  const phase = phaseOf(exhibition, today);
+  const current = phase === "running" || phase === "upcoming";
   const isHere = visits.some((visit) => visit.date.value === today);
   const canBeHere = !isHere && mayBeOpen(exhibition, today);
   /** One tap, then straight to looking up works. Only a touring exhibition needs to know where. */
@@ -110,9 +123,15 @@ export function ExhibitionPage({ id }: { id: Qid }) {
     <>
       <PageHead back tone={stickerColor(id)} title={format.name(exhibition)}>
         <p className="lead">
-          {exhibition.venues.length ? format.names(exhibition.venues) : t.common.unknownVenue}
+          {exhibition.venues.length === 0 && t.common.unknownVenue}
+          {exhibition.venues.map((venue, i) => (
+            <Fragment key={venue.id}>
+              {i > 0 && ", "}<a href={paths.place("museum", venue.id)}>{format.name(venue)}</a>
+            </Fragment>
+          ))}
         </p>
-        <p>{format.period(exhibition.start, exhibition.end) ?? t.common.unknownDate}</p>
+        {organizers.length > 0 && <p>{t.exhibition.organizers} {format.names(organizers)}</p>}
+        <p>{current && <><strong>{t.exhibitions.phases[phase]}</strong>{", "}</>}{format.period(exhibition.start, exhibition.end) ?? t.common.unknownDate}</p>
         {extra && <InfoLinks info={extra.info} website={t.exhibition.website} />}
       </PageHead>
 
@@ -124,12 +143,14 @@ export function ExhibitionPage({ id }: { id: Qid }) {
             <SectionTitle>{t.exhibition.youWereHere}</SectionTitle>
             <ul className="rows">
               {visits.map((visit) => {
-                const text = [format.visit(visit, library).date, exhibition.venues.length > 1 && visit.venueSnapshot]
+                const forgotten = visit.date.value === null && format.run(exhibition) !== null;
+                // The head already names the period.
+                const text = [forgotten ? t.visit.someTime : format.visit(visit, library).date, exhibition.venues.length > 1 && visit.venueSnapshot]
                   .filter(Boolean).join(", ");
                 return (
                   <li key={visit.id} className="visit">
                     <div className="row">
-                      <Sticker id={id} date={visit.date} large />
+                      <Sticker id={id} date={visit.date} />
                       <p className="row-title">{text}</p>
                     </div>
                     <EditButton label={text} onPress={() => setEditing(visit)} />
@@ -137,21 +158,8 @@ export function ExhibitionPage({ id }: { id: Qid }) {
                 );
               })}
             </ul>
-            <Button className="button small" onPress={() => setDialog("visit")}>{t.exhibition.again}</Button>
+            <Button className="button small quiet" onPress={() => setDialog("visit")}>{t.exhibition.again}</Button>
           </section>
-        )}
-
-        {(description || facts.length > 0) && (
-          <div className="about">
-            {description && <p className="lead">{description}</p>}
-            {facts.length > 0 && (
-              <dl>
-                {facts.map(({ label, items }) => (
-                  <div key={label}><dt>{label}</dt><dd>{format.names(items)}</dd></div>
-                ))}
-              </dl>
-            )}
-          </div>
         )}
 
         {!loaded && !problem && <Loading />}
@@ -159,42 +167,30 @@ export function ExhibitionPage({ id }: { id: Qid }) {
 
         {loaded && <KnownHere exhibition={exhibition} pictures={pictures} />}
 
+        <About title={t.exhibition.about} description={description} facts={facts} />
+
+        {loaded && artists.length > 0 && (
+          <section>
+            <SectionTitle count={artists.length}>{t.exhibition.creators}</SectionTitle>
+            <MoreList className="tags" items={artists} step={12}>
+              {(artist) => <ArtistTag key={artist.id} artist={artist} />}
+            </MoreList>
+          </section>
+        )}
         {loaded && (
           <section>
             <SectionTitle count={works.length}>{t.exhibition.works}</SectionTitle>
-            <p className="muted">{works.length === 0 ? t.exhibition.noWorks : t.exhibition.incomplete}</p>
             {works.length > 0 && (
-              <MoreList className={`works ${asGallery ? "tiles" : "items"}`} items={works} step={20}>
+              <MoreList className={`works ${asGallery ? "tiles" : "items"}`} items={hung} step={20}>
                 {(work) => (
                   <WorkItem
-                    key={work.id} work={work} creators={creators} collections tile={asGallery}
+                    key={work.id} work={work} creators={workCreators} collections tile={asGallery}
                     picture={work.imageFile ? pictures.get(work.imageFile) : null}
                   />
                 )}
               </MoreList>
             )}
-          </section>
-        )}
-        {loaded && creators.size > 0 && (
-          <section>
-            <SectionTitle count={creators.size}>{t.exhibition.creators}</SectionTitle>
-            <MoreList className="rows" items={[...creators.values()]} step={10}>
-              {(creator) => <li key={creator.id}><ArtistRow artist={creator} /></li>}
-            </MoreList>
-          </section>
-        )}
-
-        {exhibition.venues.length > 0 && (
-          <section>
-            <SectionTitle>{t.exhibition.venues(exhibition.venues.length)}</SectionTitle>
-            <MoreList className="rows" items={exhibition.venues} step={5}>
-              {(venue) => (
-                <li key={venue.id}>
-                  <PlaceRow href={paths.place("museum", venue.id)} title={format.name(venue)} detail={t.links.allHere} />
-                  {extra?.venues[venue.id] && <InfoLinks info={extra.venues[venue.id]!} />}
-                </li>
-              )}
-            </MoreList>
+            <p className="muted">{works.length === 0 ? t.exhibition.noWorks : t.exhibition.incomplete}</p>
           </section>
         )}
 

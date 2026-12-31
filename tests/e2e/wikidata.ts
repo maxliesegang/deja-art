@@ -59,6 +59,7 @@ function answer(query: string): object[] {
   }
   if (query.includes("wd:Q300 wdt:P608")) return exhibitionRows(["Q100", "Q101"]);
   if (query.includes("wd:Q301 wdt:P608")) return exhibitionRows(["Q100"]);
+  if (query.includes("wdt:P276 wd:Q200 ") && query.includes("wdt:P664 wd:Q200 ")) return exhibitionRows(["Q100", "Q102", "Q103", "Q105"]);
   if (query.includes("wdt:P10661 wd:Q400 ")) return exhibitionRows(["Q100", "Q101"]);
   if (query.includes("wdt:P10661 wd:Q401 ")) return exhibitionRows(["Q100"]);
   if (query.includes("geof:distance") && query.includes("?until")) return exhibitionRows(["Q100", "Q103"]);
@@ -87,7 +88,9 @@ function answer(query: string): object[] {
         ["description", lit("Kunstausstellung im Testmuseum", "de")],
         ["describedAt", { type: "uri", value: "https://www.testmuseum.example/farbe" }],
         ["subject", uri("Q500")],
+        ["organizer", uri("Q200")],
       ],
+      Q105: [["organizer", uri("Q200")]],
       Q101: [["description", lit("Ausstellung über Licht und erfundene Farben", "de")]],
       Q200: [
         ["description", lit("erfundenes Museum", "de")],

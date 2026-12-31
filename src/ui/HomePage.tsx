@@ -85,7 +85,7 @@ export function HomePage() {
           </section>
         )}
 
-        {!active && exhibition?.detailsFetchedAt && <KnownHere exhibition={exhibition} />}
+        {!active && exhibition?.detailsFetchedAt && <KnownHere exhibition={exhibition} sayNone />}
         {!active && !current && <Hints />}
       </div>
     </>

@@ -88,7 +88,6 @@ export const es: Messages = {
   links: {
     website: "Sitio web",
     moreAt: (host) => `Más en ${host}`,
-    allHere: "Todas las exposiciones de este lugar",
   },
   nearby: {
     title: "Cerca de mí",
@@ -139,7 +138,8 @@ export const es: Messages = {
     noWorks: "Todavía no hay obras registradas en Wikidata para esta exposición.",
     subjects: "Temas",
     curators: "Comisariado",
-    venues: (count) => (count === 1 ? "Lugar" : "Lugares"),
+    organizers: "Organizada por",
+    about: "Sobre la exposición",
     openWikidata: "Ver la ficha en Wikidata",
     lastUpdated: (date) => `Última actualización: ${date}`,
     reload: "Volver a cargar",
@@ -148,6 +148,8 @@ export const es: Messages = {
     notLoaded: "Las obras y los nombres aún no se han cargado.",
   },
   work: {
+    about: "Sobre la obra",
+    otherExhibitions: "Otras exposiciones",
     materials: "Materiales",
     size: "Alto × ancho",
     depicts: "Representa",
@@ -177,6 +179,8 @@ export const es: Messages = {
     unknown: "No me acuerdo",
     venue: "¿Dónde estuviste?",
     venueUnknown: "No me acuerdo",
+    run: (period) => `En cartel: ${period}`,
+    someTime: "En algún momento de la exposición",
     outside: (period) => `Fechas de la exposición: ${period}. ¿Es correcta la fecha?`,
     invalid: "Indica una fecha válida que no esté en el futuro.",
     chooseVenue: "Elige dónde estuviste.",

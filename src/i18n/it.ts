@@ -92,7 +92,6 @@ export const it: Messages = {
   links: {
     website: "Sito web",
     moreAt: (host) => `Altro su ${host}`,
-    allHere: "Tutte le mostre in questo luogo",
   },
   nearby: {
     title: "Vicino a me",
@@ -143,7 +142,8 @@ export const it: Messages = {
     noWorks: "Per questa mostra non ci sono ancora opere registrate in Wikidata.",
     subjects: "Temi",
     curators: "A cura di",
-    venues: (count) => (count === 1 ? "Luogo" : "Luoghi"),
+    organizers: "Organizzata da",
+    about: "Sulla mostra",
     openWikidata: "Vedi la voce in Wikidata",
     lastUpdated: (date) => `Ultimo aggiornamento: ${date}`,
     reload: "Ricarica",
@@ -152,6 +152,8 @@ export const it: Messages = {
     notLoaded: "Opere e nomi non sono ancora caricati.",
   },
   work: {
+    about: "Sull’opera",
+    otherExhibitions: "Altre mostre",
     materials: "Materiali",
     size: "Altezza × larghezza",
     depicts: "Raffigura",
@@ -181,6 +183,8 @@ export const it: Messages = {
     unknown: "Non ricordo",
     venue: "Dove sei stato/a?",
     venueUnknown: "Non ricordo",
+    run: (period) => `In mostra: ${period}`,
+    someTime: "In un momento imprecisato della mostra",
     outside: (period) => `Periodo della mostra: ${period}. La data è giusta?`,
     invalid: "Inserisci una data valida che non sia nel futuro.",
     chooseVenue: "Scegli dove sei stato/a.",

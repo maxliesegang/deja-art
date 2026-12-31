@@ -74,11 +74,17 @@ export function Encounters({ hit, heading, pictures }: {
 }
 
 /** What an exhibition shares with the other visits. Nothing at all if there are no others. */
-export function KnownHere({ exhibition, pictures }: { exhibition: Exhibition; pictures?: Pictures }) {
+export function KnownHere({ exhibition, pictures, sayNone }: {
+  exhibition: Exhibition;
+  pictures?: Pictures;
+  /** Where people expect an answer, "nothing" is one too. */
+  sayNone?: boolean;
+}) {
   const { t, library } = useApp();
   const overlap = useMemo(() => (library ? findOverlap(exhibition, library) : null), [exhibition, library]);
   if (!library || !overlap || library.visits.every((visit) => visit.exhibitionId === exhibition.id)) return null;
   const known = [...overlap.works, ...overlap.creators];
+  if (known.length === 0 && !sayNone) return null;
   return (
     <section>
       <SectionTitle count={overlap.works.length}>{t.exhibition.known}</SectionTitle>

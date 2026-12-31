@@ -1,17 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "../../src/domain/backup";
 import { usefulDescription } from "../../src/domain/description";
-import { filterExhibitions, groupByPhase, mayBeOpen, rankMatches } from "../../src/domain/exhibitions";
-import { compareNewestFirst, formatFuzzyDate, fromWikidataTime, isValidFuzzyDate } from "../../src/domain/fuzzyDate";
+import { filterExhibitions, groupByPhase, mayBeOpen, rankMatches, visitWindow } from "../../src/domain/exhibitions";
+import { compareNewestFirst, formatFuzzyDate, formatMonths, fromWikidataTime, isValidFuzzyDate } from "../../src/domain/fuzzyDate";
 import { COARSENING_ERROR_KM, coarsen, distanceKm } from "../../src/domain/geo";
 import { pickLabel } from "../../src/domain/labels";
 import { findOverlap } from "../../src/domain/overlap";
 import { search } from "../../src/domain/search";
-import { currentVisit, groupByVisits } from "../../src/domain/sightings";
+import { currentVisit, groupByVisits, sortVisits } from "../../src/domain/sightings";
 import { normalize } from "../../src/domain/text";
 import { creator, date, exhibition, sample, visit } from "./fixtures";
 
 const ids = (items: { id: string }[]) => items.map(({ id }) => id);
+
+describe("a visit without a date", () => {
+  const between = (start: string | null, end: string | null) =>
+    visitWindow({ start: date(start), end: date(end) }, "2026-06-15");
+  it("is narrowed down to the exhibition's period, never into the future", () => {
+    expect(between("2020-02-13", "2020-07-15")).toEqual({ start: date("2020-02-13"), end: date("2020-07-15") });
+    expect(between("2025-04-05", "2028-05-21")).toEqual({ start: date("2025-04-05"), end: date(null) });
+    expect(between(null, "2020")).toEqual({ start: date(null), end: date("2020") });
+    expect(between(null, "2028")).toBeNull();
+    expect(between(null, null)).toBeNull();
+  });
+  it("is sorted by that period, and last if there is none", () => {
+    const exhibitions = new Map([
+      exhibition("Q1", { start: date("2020-02-13"), end: date("2020-07-15") }),
+      exhibition("Q2", { start: date("2025-04-05"), end: date("2028-05-21") }),
+    ].map((item) => [item.id, item]));
+    const visits = [visit("none", "Q9", null), visit("2019", "Q9", "2019"), visit("ran 2020", "Q1", null),
+      visit("2024", "Q9", "2024"), visit("since 2025", "Q2", null), visit("2026", "Q9", "2026-01-02")];
+    expect(ids(sortVisits(visits, exhibitions, "2026-06-15")))
+      .toEqual(["2026", "since 2025", "2024", "ran 2020", "2019", "none"]);
+  });
+  it.each([
+    ["2020-02-13", "2020-07-15", "Feb.–Juli 2020"], ["2020-02-01", "2020-02-20", "Feb. 2020"],
+    ["2017", "2018-03", "2017–2018"], ["2025-04-05", null, "Apr. 2025"], [null, "2020", "2020"],
+  ])("%s to %s", (start, end, text) => expect(formatMonths(date(start), date(end), "de")).toBe(text));
+});
 
 describe("normalize", () => {
   it.each([

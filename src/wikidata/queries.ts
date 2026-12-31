@@ -21,8 +21,9 @@ export const inCity = (city: Qid) => `{ SELECT DISTINCT ?ex WHERE {
   ${IS_EXHIBITION}
 } }`;
 
+/** Shown in the museum or organised by it elsewhere, say while its building is closed. Few entries name an organiser. */
 export const atVenue = (venue: Qid) => `{ SELECT DISTINCT ?ex WHERE {
-  ?ex wdt:P276 wd:${venue} .
+  { ?ex wdt:P276 wd:${venue} . } UNION { ?ex wdt:P664 wd:${venue} . }
   ${IS_EXHIBITION}
 } }`;
 
@@ -249,5 +250,6 @@ SELECT ?item ?kind ?value WHERE {
     `?item wdt:P973 ?value . BIND("describedAt" AS ?kind)`,
     `?item wdt:P921 ?value . BIND("subject" AS ?kind)`,
     `?item wdt:P1640 ?value . BIND("curator" AS ?kind)`,
+    `?item wdt:P664 ?value . BIND("organizer" AS ?kind)`,
   ])}
 }`;
