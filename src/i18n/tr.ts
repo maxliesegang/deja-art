@@ -39,6 +39,7 @@ export const tr: Messages = {
   retryIn: (seconds) => `Yaklaşık ${seconds} saniye sonra tekrar dene.`,
   savedDataStays: "Kayıtlı verilerin duruyor.",
   home: {
+    tagline: "Neredeydi bu?",
     where: "Hangi sergidesin?",
     byName: "Ara",
     seen: "Daha önce gördün mü?",

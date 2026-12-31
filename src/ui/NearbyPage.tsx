@@ -1,6 +1,6 @@
 import { Button } from "react-aria-components";
 import { NEARBY_RADII_KM } from "../config";
-import { Loading, Notice, PageHead, PlaceRow, SectionTitle } from "./components";
+import { Loading, MoreList, Notice, PageHead, PlaceRow, SectionTitle } from "./components";
 import { useApp } from "./context";
 import { ExhibitionRows } from "./ExhibitionList";
 import { paths } from "./router";
@@ -54,8 +54,8 @@ function Results() {
         <section>
           <SectionTitle>{t.nearby.within(radius)}</SectionTitle>
           {running.length === 0 && <p className="muted">{t.nearby.noneRunning}</p>}
-          <ul className="rows">
-            {venues.map((venue) => (
+          <MoreList className="rows" items={venues} name={`venues ${radius}`} step={15}>
+            {(venue) => (
               <li key={venue.id}>
                 <PlaceRow
                   href={paths.place("museum", venue.id)}
@@ -64,8 +64,8 @@ function Results() {
                   end={distance(venue.distanceKm)}
                 />
               </li>
-            ))}
-          </ul>
+            )}
+          </MoreList>
         </section>
       )}
       <div className="actions">

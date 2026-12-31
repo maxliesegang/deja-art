@@ -18,7 +18,7 @@ const savedVisit = (page: Page) => page.getByRole("heading", { name: "Dein Besuc
 async function addVisit(page: Page, id: string, year: string) {
   await page.goto(`#/exhibitions/${id}`);
   await expect(page.getByText("Zuletzt aktualisiert").filter({ visible: true })).toBeVisible();
-  await page.getByRole("button", { name: "War ich", exact: true }).click();
+  await page.getByRole("button", { name: "Da war ich", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Jahr", { exact: true }).first().click();
   await dialog.getByRole("textbox", { name: "Jahr" }).fill(year);
@@ -39,7 +39,7 @@ const findExhibitions = async (page: Page, text: string) => {
 test("find an exhibition and save today's visit with two taps", async ({ page }) => {
   await findExhibitions(page, "Farbe");
   await page.getByRole("link", { name: /Farbe im Test/ }).click();
-  await page.getByRole("button", { name: "War ich", exact: true }).click();
+  await page.getByRole("button", { name: "Da war ich", exact: true }).click();
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(savedVisit(page)).toBeVisible();
   const today = new Intl.DateTimeFormat("de", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(new Date());
@@ -90,7 +90,7 @@ test("exhibition without works says so and links to Wikidata", async ({ page }) 
 
 test("touring exhibition asks where you were", async ({ page }) => {
   await page.goto("#/exhibitions/Q103");
-  await page.getByRole("button", { name: "War ich", exact: true }).click();
+  await page.getByRole("button", { name: "Da war ich", exact: true }).click();
   await page.getByText("Weiß ich nicht mehr").first().click();
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("alert")).toHaveText("Bitte wähle aus, wo du warst.");
@@ -104,15 +104,15 @@ test("touring exhibition asks where you were", async ({ page }) => {
 
 test("a past exhibition suggests its year, and the visit can be edited on its page", async ({ page }) => {
   await page.goto("#/exhibitions/Q101");
-  await page.getByRole("button", { name: "War ich", exact: true }).click();
+  await page.getByRole("button", { name: "Da war ich", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("textbox", { name: "Jahr" })).toHaveValue("2019");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(savedVisit(page)).toBeVisible();
-  await expect(page.getByRole("button", { name: "War ich", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Da war ich", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /Bearbeiten/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
-  await expect(page.getByRole("button", { name: "War ich", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Da war ich", exact: true })).toBeVisible();
 });
 
 test("works seen on the same visit share one entry", async ({ page }) => {
@@ -554,7 +554,7 @@ test("usable with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit only tabs to links if the system setting is on");
   await page.goto("#/exhibitions/Q100");
   await expect(page.getByText("Zuletzt aktualisiert")).toBeVisible();
-  const button = page.getByRole("button", { name: "War ich", exact: true });
+  const button = page.getByRole("button", { name: "Da war ich", exact: true });
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -593,4 +593,56 @@ test("the language can be changed on the start page, by keyboard too", async ({ 
     dispatchEvent(new Event("languagechange"));
   });
   await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+});
+
+test("the window is named after the page", async ({ page }) => {
+  await page.goto("#/");
+  await expect(page).toHaveTitle("Start · Déjà Art");
+  await page.goto("#/exhibitions/Q100");
+  await expect(page).toHaveTitle("Farbe im Test · Déjà Art");
+  await page.goto("#/exhibitions");
+  await expect(page).toHaveTitle("Ausstellung finden · Déjà Art");
+  await tab(page, "Entdecken");
+  await expect(page).toHaveTitle("Entdecken · Déjà Art");
+  await tab(page, "Start");
+  await expect(page).toHaveTitle("Start · Déjà Art");
+});
+
+test("a search without a result offers to add a visit", async ({ page }) => {
+  await addVisit(page, "Q100", "2021");
+  await searchFor(page, "Rembrandt");
+  await page.getByRole("link", { name: "Besuch nachtragen" }).click();
+  await expect(page.getByLabel("Titel, Name, Museum oder Stadt")).toBeFocused();
+});
+
+test("opening a list further moves the focus to the first new entry", async ({ page, wikidata }) => {
+  wikidata.many = true;
+  await page.route("https://query-next.wikidata.org/**", async (route) => {
+    const query = new URLSearchParams(route.request().postData() ?? new URL(route.request().url()).search).get("query")!;
+    if (!query.includes("geof:distance") || query.includes("?until")) return route.fallback();
+    const uri = (id: string) => ({ type: "uri", value: `http://www.wikidata.org/entity/${id}` });
+    const bindings = Array.from({ length: 30 }, (_, i) => ({
+      venue: uri(`Q${1000 + i}`), location: { type: "literal", value: "Point(8.4 49.01)" }, count: { type: "literal", value: "1" },
+    }));
+    await route.fulfill({ json: { head: { vars: [] }, results: { bindings } }, headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
+  await page.goto("#/nearby");
+  await page.getByRole("button", { name: "Standort verwenden" }).click();
+  const rows = page.locator("section").filter({ has: page.getByRole("heading", { name: /Umkreis/ }) }).getByRole("listitem");
+  await expect(rows).toHaveCount(15);
+  await page.getByRole("button", { name: "15 weitere anzeigen" }).click();
+  await expect(rows).toHaveCount(30);
+  await expect(rows.nth(15).getByRole("link")).toBeFocused();
+});
+
+test("the tagline shows only until the first visit", async ({ page }) => {
+  await page.goto("#/");
+  const tagline = page.getByText("Wo war das noch mal?");
+  await expect(tagline).toBeVisible();
+  await addVisit(page, "Q101", "2019");
+  await page.goto("#/");
+  await expect(page.getByRole("heading", { level: 1, name: "In welcher Ausstellung bist du?" })).toBeVisible();
+  await expect(tagline).toHaveCount(0);
 });

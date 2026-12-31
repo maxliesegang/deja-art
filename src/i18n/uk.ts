@@ -44,6 +44,7 @@ export const uk: Messages = {
   retryIn: (seconds) => `Спробуй ще раз приблизно через ${n(seconds, "секунду", "секунди", "секунд")}.`,
   savedDataStays: "Збережені дані залишаються.",
   home: {
+    tagline: "Де ж це було?",
     where: "На якій ти виставці?",
     byName: "Пошук",
     seen: "Уже траплялося?",

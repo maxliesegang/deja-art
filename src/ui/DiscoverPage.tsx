@@ -102,7 +102,7 @@ interface ViewProps {
 }
 
 function Overview({ lists, location, onLocate }: ViewProps) {
-  const { t } = useApp();
+  const { t, library } = useApp();
   const { all, matches, nearby, others, distance } = lists;
   const allWorthwhile = others.length > preview(others).length || all.length >= FILTER_FROM;
 
@@ -115,12 +115,17 @@ function Overview({ lists, location, onLocate }: ViewProps) {
     wasLocated.current = located;
   }, [located]);
 
+  const matching = (
+    <section key="matches">
+      <SectionTitle count={matches.length}>{t.discover.matches}</SectionTitle>
+      {matches.length > 0 ? <Preview list="matches" items={matches} distance={distance} /> : <NoMatches />}
+    </section>
+  );
+  // Without visits there is nothing to match yet, so the exhibitions come before the explanation.
+  const hasVisits = Boolean(library?.visits.length);
   return (
     <>
-      <section>
-        <SectionTitle count={matches.length}>{t.discover.matches}</SectionTitle>
-        {matches.length > 0 ? <Preview list="matches" items={matches} distance={distance} /> : <NoMatches />}
-      </section>
+      {hasVisits && matching}
       <section className="result" ref={result} tabIndex={-1}>
         <SectionTitle count={nearby.length}>{t.discover.near}</SectionTitle>
         <Locate location={location} onLocate={onLocate}>
@@ -134,6 +139,7 @@ function Overview({ lists, location, onLocate }: ViewProps) {
           {allWorthwhile && <ShowAll list="all" count={all.length} title={t.discover.all} />}
         </section>
       )}
+      {!hasVisits && matching}
     </>
   );
 }

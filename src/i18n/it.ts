@@ -40,6 +40,7 @@ export const it: Messages = {
   retryIn: (seconds) => `Riprova tra circa ${n(seconds, "secondo", "secondi")}.`,
   savedDataStays: "I dati salvati restano disponibili.",
   home: {
+    tagline: "Dov’era, già?",
     where: "In quale mostra sei?",
     byName: "Cerca",
     seen: "Già visto?",

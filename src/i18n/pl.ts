@@ -41,6 +41,7 @@ export const pl: Messages = {
   retryIn: (seconds) => `Spróbuj ponownie za około ${n(seconds, "sekundę", "sekundy", "sekund")}.`,
   savedDataStays: "Zapisane dane pozostają.",
   home: {
+    tagline: "Gdzie to było?",
     where: "Na jakiej wystawie jesteś?",
     byName: "Szukaj",
     seen: "Skądś to znasz?",

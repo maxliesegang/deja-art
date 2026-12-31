@@ -1,9 +1,9 @@
 import { ArrowLeftIcon, ArrowSquareOutIcon, CaretRightIcon, MapPinIcon, PencilSimpleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Button, Dialog, Heading, Input, Label, Modal, ModalOverlay, SearchField,
 } from "react-aria-components";
-import { ENDS_SOON_DAYS, WIKIDATA_ENTITY_URL } from "../config";
+import { APP_NAME, ENDS_SOON_DAYS, WIKIDATA_ENTITY_URL } from "../config";
 import { endsWithin, phaseOf, visitWindow } from "../domain/exhibitions";
 import { localeOf } from "../domain/locale";
 import { isIdentifiable } from "../domain/sightings";
@@ -32,10 +32,16 @@ export function PageHead({ title, tone, back, children }: {
   children?: ReactNode;
 }) {
   const { t } = useApp();
+  const head = useRef<HTMLElement>(null);
+  const shown = title ?? t.common.loading;
+  // Without dependencies, because some pages stay mounted while hidden and must not name the window then.
+  useEffect(() => {
+    if (head.current?.offsetParent) document.title = `${shown} · ${APP_NAME}`;
+  });
   return (
-    <header className={`head ${tone}`}>
+    <header className={`head ${tone}`} ref={head}>
       {back && <BackButton />}
-      <h1 tabIndex={-1}>{title ?? t.common.loading}</h1>
+      <h1 tabIndex={-1}>{shown}</h1>
       {children}
     </header>
   );
@@ -334,13 +340,25 @@ export function MoreList<T>({ items, name, step = 30, className, children }: {
   const shown = items.length - limit <= 2 ? items.length : limit;
   const rest = items.length - shown;
   const next = Math.max(step, MORE_AT_ONCE);
+  const list = useRef<HTMLUListElement>(null);
+  const firstNew = useRef<number | null>(null);
   const showMore = () => {
     if (key) opened.set(key, limit + next);
+    firstNew.current = shown;
     setLimit(limit + next);
   };
+  // The button moves away or disappears, so the focus continues at the first new entry.
+  useEffect(() => {
+    const entry = firstNew.current === null ? null : list.current?.children[firstNew.current];
+    firstNew.current = null;
+    if (!(entry instanceof HTMLElement)) return;
+    const target = entry.querySelector<HTMLElement>("a, button") ?? entry;
+    if (target === entry) entry.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  }, [limit]);
   return (
     <>
-      <ul className={className}>{items.slice(0, shown).map(children)}</ul>
+      <ul className={className} ref={list}>{items.slice(0, shown).map(children)}</ul>
       {rest > 0 && (
         <Button className="button quiet more" onPress={showMore}>
           {t.common.showMore(Math.min(rest, next))}

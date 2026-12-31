@@ -37,6 +37,8 @@ export const de = {
   retryIn: (seconds: number) => `Versuch es in etwa ${n(seconds, "Sekunde", "Sekunden")} noch mal.`,
   savedDataStays: "Gespeicherte Daten bleiben erhalten.",
   home: {
+    /** Below the name of the app, until the first visit. */
+    tagline: "Wo war das noch mal?",
     where: "In welcher Ausstellung bist du?",
     byName: "Suchen",
     seen: "Schon mal gesehen?",
@@ -134,8 +136,8 @@ export const de = {
     back: "Zurück",
     website: "Website der Ausstellung",
     here: "Ich bin gerade hier",
-    wasThere: "War ich",
-    again: "War noch mal dort",
+    wasThere: "Da war ich",
+    again: "Da war ich noch mal",
     youWereHere: "Dein Besuch",
     saved: "Besuch gespeichert.",
     known: "Kennst du vermutlich schon",

@@ -195,7 +195,9 @@ export function ExhibitionPage({ id }: { id: Qid }) {
           </section>
         )}
 
-        <SourceFoot id={id} updatedAt={exhibition.detailsFetchedAt} running={task.state === "running"} onReload={refresh} />
+        {(loaded || problem) && (
+          <SourceFoot id={id} updatedAt={exhibition.detailsFetchedAt} running={task.state === "running"} onReload={refresh} />
+        )}
       </div>
 
       {library && (isHere || canBeHere || visits.length === 0) && (

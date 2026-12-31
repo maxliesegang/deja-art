@@ -20,7 +20,7 @@ addEventListener("beforeinstallprompt", (event) => {
 });
 addEventListener("appinstalled", () => setInstallEvent(null));
 
-const isInstalled = () =>
+export const isInstalled = () =>
   matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 const isIos = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||

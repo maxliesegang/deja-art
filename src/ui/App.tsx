@@ -105,10 +105,10 @@ export function App() {
   const lastTab = useRef("home");
   if (tabs.some(({ page }) => page === route.page)) lastTab.current = route.page;
   const activeTab = lastTab.current;
-  const activeLabel = tabs.find(({ page }) => page === activeTab)?.label;
+  // The other pages name the window after their heading, see PageHead.
   useEffect(() => {
-    document.title = `${activeLabel} · ${APP_NAME}`;
-  }, [activeLabel]);
+    if (route.page === "home") document.title = `${t.nav.home} · ${APP_NAME}`;
+  }, [route.page, t]);
 
   // On phones the bar above the page takes the colour of the page's head, which also changes with a visit.
   useEffect(() => {

@@ -55,6 +55,7 @@ export const ar: Messages = {
   retryIn: (count) => `يُرجى المحاولة مرة أخرى بعد نحو ${seconds(count)}.`,
   savedDataStays: "بياناتك المحفوظة لم تُمسّ.",
   home: {
+    tagline: "أين كان ذلك؟",
     where: "في أي معرض أنت الآن؟",
     byName: "بحث",
     seen: "هل سبقت لك رؤيته؟",

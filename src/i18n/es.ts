@@ -36,6 +36,7 @@ export const es: Messages = {
   retryIn: (seconds) => `Inténtalo de nuevo en unos ${n(seconds, "segundo", "segundos")}.`,
   savedDataStays: "Los datos guardados se conservan.",
   home: {
+    tagline: "¿Dónde fue aquello?",
     where: "¿En qué exposición estás?",
     byName: "Buscar",
     seen: "¿Ya lo has visto?",

@@ -44,6 +44,7 @@ export const lt: Messages = {
   retryIn: (seconds) => `Pabandyk dar kartą maždaug po ${n(seconds, "sekundės", "sekundžių", "sekundžių")}.`,
   savedDataStays: "Išsaugoti duomenys lieka.",
   home: {
+    tagline: "Kur tai buvo?",
     where: "Kurioje parodoje esi?",
     byName: "Ieškoti",
     seen: "Jau matei?",

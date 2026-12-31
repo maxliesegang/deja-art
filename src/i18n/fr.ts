@@ -37,6 +37,7 @@ export const fr: Messages = {
   retryIn: (seconds) => `Réessayez dans environ ${n(seconds, "seconde", "secondes")}.`,
   savedDataStays: "Les données enregistrées sont conservées.",
   home: {
+    tagline: "C’était où, déjà ?",
     where: "Dans quelle exposition êtes-vous ?",
     byName: "Chercher",
     seen: "Déjà vu ?",

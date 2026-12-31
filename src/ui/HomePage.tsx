@@ -52,7 +52,7 @@ export function HomePage() {
         {library && (
           <section className="seen">
             <h2 className={active ? "visually-hidden" : undefined}>{t.home.seen}</h2>
-            {visited.size === 0 ? <p>{t.home.seenText}</p> : (
+            {visited.size === 0 ? <><p>{t.home.seenText}</p><AddVisit /></> : (
               <>
                 <SearchInput big label={t.search.placeholder} value={input} onChange={setInput} />
                 {!active && <p className="muted">{t.search.ready(visited.size)}</p>}
@@ -68,7 +68,13 @@ export function HomePage() {
           </Notice>
         )}
 
-        {result && found === 0 && <p className="lead">{t.search.notFound}</p>}
+        {result && found === 0 && (
+          <div className="empty">
+            <p className="lead">{t.search.notFound}</p>
+            {/* Often it is the visit that is missing, not the work. */}
+            <AddVisit />
+          </div>
+        )}
         {result?.partial && <p className="lead">{t.search.partial}</p>}
 
         {result && result.works.length > 0 && (
@@ -112,7 +118,10 @@ function HomeHead({ current, compact }: {
         </div>
       ) : (
         <div className="app-bar">
-          <p className="app-name">{APP_NAME}</p>
+          <div>
+            <p className="app-name">{APP_NAME}</p>
+            {library?.visits.length === 0 && <p className="tagline">{t.home.tagline}</p>}
+          </div>
           <LanguageChoice className="language" />
         </div>
       ))}
@@ -146,6 +155,11 @@ function FindExhibition() {
       <p className="note">{t.nearby.note}</p>
     </>
   );
+}
+
+function AddVisit() {
+  const { t } = useApp();
+  return <a className="button" href={paths.exhibitions} data-focus="search">{t.history.add}</a>;
 }
 
 function CreatorCard({ hit }: { hit: CreatorHit }) {

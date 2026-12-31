@@ -63,7 +63,9 @@ export function PlacePage({ kind, id }: { kind: PlaceKind; id: Qid }) {
         {exhibitions.length >= FILTER_FROM && (
           <SearchInput label={t.exhibitions.filter(exhibitions.length)} value={filter} onChange={setFilter} />
         )}
-        {exhibitions.length > 0 && matches.length === 0 && <p role="status">{t.exhibitions.noMatch}</p>}
+        <p className={filter.trim() && matches.length === 0 ? undefined : "visually-hidden"} role="status">
+          {filter.trim() && (matches.length > 0 ? t.nearby.count(matches.length) : t.exhibitions.noMatch)}
+        </p>
         <GroupedExhibitions key={filter} exhibitions={matches} at={id} />
         <SourceFoot id={id} updatedAt={place.fetchedAt} running={task.state === "running"} onReload={refresh} />
       </div>

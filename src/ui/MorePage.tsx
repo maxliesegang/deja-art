@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Button } from "react-aria-components";
+import { WIKIDATA_URL } from "../config";
 import { syncVisited } from "../services/sync";
 import { clearCache, clearEverything } from "../storage/db";
-import { Confirm, Notice, PageHead } from "./components";
+import { Confirm, ExternalLink, Notice, PageHead } from "./components";
 import { useApp } from "./context";
-import { InstallInfo } from "./Hints";
+import { InstallInfo, isInstalled } from "./Hints";
 import { LanguageChoice } from "./LanguageChoice";
+import { paths } from "./router";
 
 export function MorePage() {
   const { t } = useApp();
@@ -15,25 +17,22 @@ export function MorePage() {
     <>
       <PageHead tone="brand" title={t.more.title} />
       <div className="content">
-
         <section>
           <h2>{t.more.language}</h2>
           <LanguageChoice className="button" />
         </section>
 
-        <section>
-          <h2>{t.hints.installTitle}</h2>
-          <InstallInfo />
-        </section>
-
-        <section>
-          <h2>{t.more.privacy}</h2>
-          {t.more.privacyText.map((text) => <p key={text}>{text}</p>)}
-        </section>
+        {!isInstalled() && (
+          <section>
+            <h2>{t.hints.installTitle}</h2>
+            <InstallInfo />
+          </section>
+        )}
 
         <section>
           <h2>{t.more.data}</h2>
           <p>{t.more.dataText}</p>
+          <p className="links"><ExternalLink href={WIKIDATA_URL}>Wikidata</ExternalLink></p>
         </section>
 
         <section>
@@ -51,9 +50,17 @@ export function MorePage() {
           </div>
           <div className="option">
             <p>{t.more.clearAllText}</p>
-            <Button className="button danger" onPress={() => setConfirming(true)}>{t.more.clearAll}</Button>
+            <div className="actions">
+              <Button className="button danger" onPress={() => setConfirming(true)}>{t.more.clearAll}</Button>
+              <a href={paths.history}>{t.hints.exportButton}</a>
+            </div>
           </div>
           {message && <Notice>{message}</Notice>}
+        </section>
+
+        <section>
+          <h2>{t.more.privacy}</h2>
+          {t.more.privacyText.map((text) => <p key={text}>{text}</p>)}
         </section>
       </div>
 
