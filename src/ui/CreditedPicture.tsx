@@ -22,11 +22,11 @@ export function CreditedPicture({ picture, alt, children }: {
       <div className="pictured">
         {children}
         <p className="credit">
-          {t.artist.picture} {picture.author && `${picture.author}, `}
+          {t.artist.picture} {picture.author && <><bdi>{picture.author}</bdi>{t.common.separator}</>}
           {picture.licenseUrl
             ? <a href={picture.licenseUrl} target="_blank" rel="noreferrer">{license}</a>
             : license}
-          {", "}<a href={picture.page} target="_blank" rel="noreferrer">Wikimedia Commons</a>
+          {t.common.separator}<a href={picture.page} target="_blank" rel="noreferrer">Wikimedia Commons</a>
         </p>
       </div>
     </>

@@ -22,6 +22,8 @@ export const de = {
     from: (date: string) => `ab ${date}`,
     until: (date: string) => `bis ${date}`,
     today: "Heute",
+    /** Between the parts of a list. */
+    separator: ", ",
     offline: "Du bist offline. Deine Besuche und bereits geladene Ausstellungen kannst du weiter durchsuchen.",
   },
   errors: {

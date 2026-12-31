@@ -67,6 +67,13 @@ class Database extends Dexie {
       });
     this.version(5).stores({ workDetails: "id" });
     this.version(6).stores({ current: "key" });
+    // Loaded again once online, which adds names in the languages new since then. Until then, everything stays usable offline.
+    this.version(7).upgrade(async (change) => {
+      await change.table<Exhibition>("exhibitions").toCollection().modify((exhibition) => { exhibition.extra = null; });
+      for (const name of ["places", "artists", "workDetails", "current"]) {
+        await change.table<{ fetchedAt: string }>(name).toCollection().modify((entry) => { entry.fetchedAt = ""; });
+      }
+    });
   }
 }
 

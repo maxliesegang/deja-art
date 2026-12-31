@@ -384,12 +384,15 @@ test("nearby search sends only a rounded position", async ({ page, context, wiki
 
 for (const [code, language, title] of [
   ["en", "English", "More"], ["fr", "Français", "Plus"], ["it", "Italiano", "Altro"], ["es", "Español", "Más"],
+  ["pl", "Polski", "Więcej"], ["uk", "Українська", "Більше"], ["ru", "Русский", "Ещё"],
+  ["tr", "Türkçe", "Diğer"], ["ar", "العربية", "المزيد"],
 ] as const) {
   test(`interface in ${language}, without sideways scrolling`, async ({ page }) => {
     await page.goto("#/more");
     await page.getByText(language, { exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page.locator("html")).toHaveAttribute("lang", code);
+    await expect(page.locator("html")).toHaveAttribute("dir", code === "ar" ? "rtl" : "ltr");
     await page.setViewportSize({ width: 320, height: 640 });
     for (const path of ["#/", "#/nearby", "#/discover", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
       await page.goto(path);

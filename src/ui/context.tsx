@@ -3,6 +3,7 @@ import { pickLabel } from "../domain/labels";
 import type { Creator, ExhibitionBase, FuzzyDate, Inception, Labels, Lang, Named, Qid, Visit, Work } from "../domain/types";
 import { visitWindow } from "../domain/exhibitions";
 import { formatFuzzyDate, formatMonths, todayIso } from "../domain/fuzzyDate";
+import { isolate, localeOf } from "../domain/locale";
 import type { Library } from "../domain/sightings";
 import { messages, type Messages } from "../i18n";
 import type { Nearby } from "./nearby";
@@ -27,7 +28,12 @@ export function useApp() {
 }
 
 function createFormat(lang: Lang, t: Messages) {
-  const name = (item: { id: Qid; labels: Labels }) => pickLabel(item.labels, lang) ?? t.common.untitled(item.id);
+  const locale = localeOf(lang);
+  const list = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(t.common.separator);
+  const name = (item: { id: Qid; labels: Labels }) => {
+    const label = pickLabel(item.labels, lang);
+    return label === null ? t.common.untitled(item.id) : isolate(label, lang);
+  };
   const date = (value: FuzzyDate) => formatFuzzyDate(value, lang) ?? t.common.unknownDate;
   /** Stands in for the date of a visit nobody remembers exactly. */
   const run = (exhibition: ExhibitionBase): string | null => {
@@ -35,15 +41,17 @@ function createFormat(lang: Lang, t: Messages) {
     if (!window) return null;
     const months = formatMonths(window.start, window.end, lang)
       // Breaks after the dash only. Intl uses several kinds of spaces.
-      .replace(/\s/g, "\u00a0").replace("–\u00a0", "– ");
+      .replace(/\s/g, "\u00a0").replace(/([–—])\u00a0/, "$1 ");
     return t.visit.run(window.end.value === null ? t.common.from(months)
       : window.start.value === null ? t.common.until(months) : months);
   };
   return {
     name,
+    /** Joins what is there. */
+    list,
     date,
     run,
-    names: (items: Named[]) => items.map(name).join(", "),
+    names: (items: Named[]) => list(items.map(name)),
     /** Breaks between the dates only, never within one. */
     period: (start: FuzzyDate, end: FuzzyDate): string | null => {
       const from = formatFuzzyDate(start, lang)?.replaceAll(" ", "\u00a0");
@@ -64,27 +72,29 @@ function createFormat(lang: Lang, t: Messages) {
       return formatFuzzyDate({ value, precision }, lang);
     },
     creators: (work: Work, all: Map<Qid, Creator> | Creator[]): string => {
-      const list = Array.isArray(all) ? all : work.creatorIds.flatMap((id) => all.get(id) ?? []);
-      return list.length ? list.map(name).join(", ") : t.common.unknownCreator;
+      const known = Array.isArray(all) ? all : work.creatorIds.flatMap((id) => all.get(id) ?? []);
+      return known.length ? list(known.map(name)) : t.common.unknownCreator;
     },
     size: ({ height, width }: { height: number; width: number }) => {
-      const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
-      return `${number.format(height)} × ${number.format(width)} cm`;
+      const digits = { maximumFractionDigits: 1 };
+      const unit = { style: "unit", unit: "centimeter" } as const;
+      return `${new Intl.NumberFormat(locale, digits).format(height)} × ${new Intl.NumberFormat(locale, { ...digits, ...unit }).format(width)}`;
     },
     /** Current names if loaded, otherwise what was stored with the visit. */
     visit: (visit: Visit, library: Library | undefined) => {
       const exhibition = library?.exhibitions.get(visit.exhibitionId);
       const venue = exhibition?.venues.find(({ id }) => id === visit.venueId);
+      const writtenVenue = (venue && pickLabel(venue.labels, lang)) ?? visit.venueSnapshot;
       return {
-        title: (exhibition && pickLabel(exhibition.labels, lang)) ?? visit.titleSnapshot,
-        venue: (venue && pickLabel(venue.labels, lang)) ?? visit.venueSnapshot,
+        title: isolate((exhibition && pickLabel(exhibition.labels, lang)) ?? visit.titleSnapshot, lang),
+        venue: writtenVenue && isolate(writtenVenue, lang),
         date: (visit.date.value === null && exhibition && run(exhibition)) || date(visit.date),
       };
     },
     timestamp: (iso: string) =>
-      new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)),
+      new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)),
     distance: (km: number) =>
-      new Intl.NumberFormat(lang, {
+      new Intl.NumberFormat(locale, {
         style: "unit", unit: "kilometer", maximumFractionDigits: km < 10 ? 1 : 0,
       }).format(km),
     error: (error: unknown): string => {

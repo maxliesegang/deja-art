@@ -22,6 +22,7 @@ export const es: Messages = {
     from: (date) => `desde: ${date}`,
     until: (date) => `hasta: ${date}`,
     today: "Hoy",
+    separator: ", ",
     offline: "Estás sin conexión. Puedes seguir buscando en tus visitas y en las exposiciones ya cargadas.",
   },
   errors: {

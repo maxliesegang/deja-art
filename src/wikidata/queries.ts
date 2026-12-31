@@ -1,5 +1,5 @@
 import type { Position } from "../domain/geo";
-import type { Lang, Qid } from "../domain/types";
+import { LANGUAGES, type Lang, type Qid } from "../domain/types";
 
 const values = (ids: readonly Qid[]) => ids.map((id) => `wd:${id}`).join(" ");
 
@@ -39,7 +39,10 @@ export const VENUE_CLASSES: Qid[] = ["Q33506", "Q207694", "Q1007870"];
 
 /** Keeps letters and digits only, so user input can neither break the query nor use operators. */
 export const sanitizeSearch = (input: string) =>
-  input.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim().slice(0, 100);
+  input.toLowerCase()
+    // The Turkish "İ" becomes an "i" with a second dot.
+    .replaceAll("i\u0307", "i")
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim().slice(0, 100);
 
 /** The tilde makes the full text search accept typing errors. */
 export const searchTerms = (words: readonly string[], fuzzy: boolean) =>
@@ -162,7 +165,8 @@ SELECT DISTINCT ?ex ?creator WHERE {
   { ?ex wdt:P710 ?creator . ?creator wdt:P31 wd:Q5 . }
 }`;
 
-const LANGUAGE_FILTER = `FILTER(LANG(?text) IN ("de", "en", "fr", "it", "es", "mul"))`;
+const quoted = (codes: readonly string[]) => codes.map((code) => `"${code}"`).join(", ");
+const LANGUAGE_FILTER = `FILTER(LANG(?text) IN (${quoted([...LANGUAGES, "mul"])}))`;
 
 /** The IDs are repeated in every branch: listed once in front, the query takes ten times as long. */
 const perItem = (ids: readonly Qid[], branches: string[]) =>
@@ -235,16 +239,16 @@ SELECT ?city ?cityDescription WHERE {
     FILTER EXISTS { ?city wdt:P31 ?class . ?class wdt:P279* wd:Q486972 . }
     ?city wikibase:sitelinks ?links .
   } ORDER BY DESC(?links) LIMIT 8 }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "${lang},mul,en,de,fr,it,es" . }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "${[...new Set([lang, "mul", "en", ...LANGUAGES])].join(",")}" . }
 } ORDER BY DESC(?links)`;
 
-const WIKIPEDIAS = ["de", "en", "fr", "it", "es"].map((l) => `<https://${l}.wikipedia.org/>`).join(", ");
+const WIKIPEDIAS = LANGUAGES.map((l) => `<https://${l}.wikipedia.org/>`).join(", ");
 
 /** Background for exhibitions and museums. */
 export const infoQuery = (ids: readonly Qid[]) => `
 SELECT ?item ?kind ?value WHERE {
   ${perItem(ids, [
-    `?item schema:description ?value . FILTER(LANG(?value) IN ("de", "en", "fr", "it", "es")) BIND("description" AS ?kind)`,
+    `?item schema:description ?value . FILTER(LANG(?value) IN (${quoted(LANGUAGES)})) BIND("description" AS ?kind)`,
     `?value schema:about ?item ; schema:isPartOf ?wiki . FILTER(?wiki IN (${WIKIPEDIAS})) BIND("wikipedia" AS ?kind)`,
     `?item wdt:P856 ?value . BIND("website" AS ?kind)`,
     `?item wdt:P973 ?value . BIND("describedAt" AS ?kind)`,

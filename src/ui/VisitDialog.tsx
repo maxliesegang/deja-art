@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Button, Label, Radio, RadioGroup } from "react-aria-components";
 import { dateRange, isValidFuzzyDate, todayIso } from "../domain/fuzzyDate";
+import { localeOf } from "../domain/locale";
 import type { ExhibitionBase, FuzzyDate, Qid, Visit } from "../domain/types";
 import { deleteVisit, updateVisit } from "../services/visits";
 import { Confirm, Notice, Sheet } from "./components";
@@ -66,7 +67,7 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
     onClose();
   };
 
-  const monthName = new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" });
+  const monthName = new Intl.DateTimeFormat(localeOf(lang), { month: "long", timeZone: "UTC" });
   return (
     <Sheet title={checkIn ? t.visit.whereNow : t.visit.title} isOpen onClose={onClose}>
       <form

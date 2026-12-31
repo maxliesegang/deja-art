@@ -1,3 +1,4 @@
+import { localeOf } from "./locale";
 import type { FuzzyDate, Inception, Lang } from "./types";
 
 export const UNKNOWN_DATE: FuzzyDate = { value: null, precision: "unknown" };
@@ -49,7 +50,7 @@ export function formatFuzzyDate(date: FuzzyDate, lang: Lang): string | null {
   if (date.precision === "year") return String(year);
   const instant = new Date(Date.UTC(2000, month - 1, day));
   instant.setUTCFullYear(year, month - 1, day);
-  return new Intl.DateTimeFormat(lang, {
+  return new Intl.DateTimeFormat(localeOf(lang), {
     timeZone: "UTC",
     year: "numeric",
     month: "long",
@@ -61,7 +62,7 @@ export function formatFuzzyDate(date: FuzzyDate, lang: Lang): string | null {
 export function formatMonths(start: FuzzyDate, end: FuzzyDate, lang: Lang): string {
   const known = [start, end].flatMap(({ value }) => value ?? []);
   const month = known.every((value) => value.length > 4) ? { month: "short" as const } : {};
-  const format = new Intl.DateTimeFormat(lang, { timeZone: "UTC", year: "numeric", ...month });
+  const format = new Intl.DateTimeFormat(localeOf(lang), { timeZone: "UTC", year: "numeric", ...month });
   const [from, to] = known.map((value) => Date.parse(value));
   if (from === undefined) return "";
   return to === undefined || to < from ? format.format(from) : format.formatRange(from, to);

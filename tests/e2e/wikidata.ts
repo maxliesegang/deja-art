@@ -104,7 +104,7 @@ function answer(query: string): object[] {
     const all = !query.includes("LANG(?text)");
     return listed("item").flatMap((id) => [
       ...Object.entries(names[id]?.labels ?? {})
-        .filter(([lang]) => all || ["de", "en", "fr", "it", "es", "mul"].includes(lang))
+        .filter(([lang]) => all || ["de", "en", "fr", "it", "es", "pl", "uk", "ru", "tr", "ar", "mul"].includes(lang))
         .map(([lang, text]) => ({ item: uri(id), kind: lit("label"), text: lit(text, lang) })),
       ...(all ? [] : (names[id]?.aliases ?? []).map((text) => ({ item: uri(id), kind: lit("alias"), text: lit(text, "de") }))),
     ]);

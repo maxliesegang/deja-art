@@ -126,12 +126,12 @@ export function ExhibitionPage({ id }: { id: Qid }) {
           {exhibition.venues.length === 0 && t.common.unknownVenue}
           {exhibition.venues.map((venue, i) => (
             <Fragment key={venue.id}>
-              {i > 0 && ", "}<a href={paths.place("museum", venue.id)}>{format.name(venue)}</a>
+              {i > 0 && t.common.separator}<a href={paths.place("museum", venue.id)}>{format.name(venue)}</a>
             </Fragment>
           ))}
         </p>
         {organizers.length > 0 && <p>{t.exhibition.organizers} {format.names(organizers)}</p>}
-        <p>{current && <><strong>{t.exhibitions.phases[phase]}</strong>{", "}</>}{format.period(exhibition.start, exhibition.end) ?? t.common.unknownDate}</p>
+        <p>{current && <><strong>{t.exhibitions.phases[phase]}</strong>{t.common.separator}</>}{format.period(exhibition.start, exhibition.end) ?? t.common.unknownDate}</p>
         {extra && <InfoLinks info={extra.info} website={t.exhibition.website} />}
       </PageHead>
 
@@ -145,8 +145,9 @@ export function ExhibitionPage({ id }: { id: Qid }) {
               {visits.map((visit) => {
                 const forgotten = visit.date.value === null && format.run(exhibition) !== null;
                 // The head already names the period.
-                const text = [forgotten ? t.visit.someTime : format.visit(visit, library).date, exhibition.venues.length > 1 && visit.venueSnapshot]
-                  .filter(Boolean).join(", ");
+                const text = format.list([
+                  forgotten ? t.visit.someTime : format.visit(visit, library).date, exhibition.venues.length > 1 && visit.venueSnapshot,
+                ]);
                 return (
                   <li key={visit.id} className="visit">
                     <div className="row">

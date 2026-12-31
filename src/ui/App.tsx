@@ -2,6 +2,7 @@ import { CompassIcon, DotsThreeCircleIcon, HouseIcon, TicketIcon } from "@phosph
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { I18nProvider } from "react-aria-components";
 import { APP_NAME } from "../config";
+import { directionOf } from "../domain/locale";
 import { messages } from "../i18n";
 import { syncVisited } from "../services/sync";
 import { loadLibrary } from "../storage/db";
@@ -39,8 +40,9 @@ export function App() {
     if (online) syncVisited().catch(() => undefined);
   }, [online]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = settings.lang;
+    document.documentElement.dir = directionOf(settings.lang);
   }, [settings.lang]);
 
   useEffect(() => {

@@ -1,12 +1,17 @@
 import { LANGUAGES, type Lang } from "../domain/types";
+import { ar } from "./ar";
 import { de, type Messages } from "./de";
 import { en } from "./en";
 import { es } from "./es";
 import { fr } from "./fr";
 import { it } from "./it";
+import { pl } from "./pl";
+import { ru } from "./ru";
+import { tr } from "./tr";
+import { uk } from "./uk";
 
 export type { Messages };
-export const messages: Record<Lang, Messages> = { de, en, fr, it, es };
+export const messages: Record<Lang, Messages> = { de, en, fr, it, es, pl, uk, ru, tr, ar };
 
 export function detectLanguage(preferred: readonly string[]): Lang {
   for (const tag of preferred) {

@@ -5,6 +5,7 @@ import {
 } from "react-aria-components";
 import { ENDS_SOON_DAYS, WIKIDATA_ENTITY_URL } from "../config";
 import { endsWithin, phaseOf, visitWindow } from "../domain/exhibitions";
+import { localeOf } from "../domain/locale";
 import { isIdentifiable } from "../domain/sightings";
 import {
   LANGUAGES, type Creator, type ExhibitionBase, type FuzzyDate, type Info, type Lang, type Named, type Picture,
@@ -43,7 +44,7 @@ export function PageHead({ title, tone, back, children }: {
 /** A section's heading, with the number of entries if there are any. */
 export function SectionTitle({ count, children }: { count?: number; children: ReactNode }) {
   const { lang } = useApp();
-  return <h2>{children}{count ? <> <span className="count">{count.toLocaleString(lang)}</span></> : null}</h2>;
+  return <h2>{children}{count ? <> <span className="count">{count.toLocaleString(localeOf(lang))}</span></> : null}</h2>;
 }
 
 /** The year an exhibition ran, or "2019/20", as long as it narrows a forgotten date down. */
@@ -58,7 +59,7 @@ function stickerText({ value, precision }: FuzzyDate, years: string | null, lang
   if (value === null) return years ? ["?", years] : ["", "?"];
   const [year = "", month = "1", day = ""] = value.split("-");
   if (precision === "year") return ["", year];
-  const name = new Intl.DateTimeFormat(lang, { month: "short", timeZone: "UTC" })
+  const name = new Intl.DateTimeFormat(localeOf(lang), { month: "short", timeZone: "UTC" })
     .format(new Date(Date.UTC(2000, Number(month) - 1, 1)))
     .replace(".", "");
   return [precision === "day" ? `${Number(day)} ${name}` : name, year];
@@ -93,7 +94,7 @@ export function VisitLinks({ visits }: { visits: Visit[] }) {
             <a className="row" href={paths.exhibition(visit.exhibitionId)}>
               <Sticker id={visit.exhibitionId} date={visit.date} />
               <span className="row-text">
-                <span className="row-title">{venue ? `${date}, ${venue}` : date}</span>
+                <span className="row-title">{format.list([date, venue])}</span>
                 <span>{title}</span>
               </span>
               <CaretRightIcon size={20} aria-hidden="true" />
@@ -122,7 +123,7 @@ export function WorkItem({ work, creators, picture, collections, tile, heading: 
   heading?: "h3" | "h4";
 }) {
   const { format } = useApp();
-  const details = [creators && format.creators(work, creators), format.inception(work.inception)].filter(Boolean).join(", ");
+  const details = format.list([creators && format.creators(work, creators), format.inception(work.inception)]);
   return (
     <li className={tile ? "tile" : "work"}>
       <CreditedPicture picture={picture} alt={format.name(work)}>
@@ -189,7 +190,7 @@ export function ExhibitionRow({ exhibition, at, end, country, reason, onOpen }: 
           <span className="row-title">{format.name(exhibition)}</span>
           {!onlyHere && (
             <span>
-              {[exhibition.venues.length ? format.names(exhibition.venues) : t.common.unknownVenue, country].filter(Boolean).join(", ")}
+              {format.list([exhibition.venues.length ? format.names(exhibition.venues) : t.common.unknownVenue, country])}
             </span>
           )}
           {period && <span className={soon ? "soon" : "muted"}>{period}</span>}

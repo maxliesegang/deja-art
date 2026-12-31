@@ -3,14 +3,17 @@ import { normalize, tokenize } from "./text";
 /** Small words people type but Wikidata entries rarely contain; the full text search demands every word. */
 const FILLER = new Set(
   `in im am at an der die das dem den des the of on a i en et y e und and le la les l du de d da di del della
-   al au aux el los las il lo gli nel nella pa til og`.split(/\s+/),
+   al au aux el los las il lo gli nel nella pa til og ve ile في من و w we z ze na do od у в во з із на та і и до від с со от`.split(/\s+/),
 );
-/** They say what kind of place it is, not which one. */
+/** They say what kind of place it is, not which one. Written as `normalize` leaves them: "музей" becomes "музеи". */
 const GENERIC = new Set(
   `museum museums musee musees museo musei museu museet galerie galerien gallery galleries galleria galeria
-   kunst kunsthalle kunstmuseum kunstverein art arts arte ausstellung exhibition exposition mostra exposicion`.split(/\s+/),
+   kunst kunsthalle kunstmuseum kunstverein art arts arte ausstellung exhibition exposition mostra exposicion
+   muze muzesi galerisi sanat sergi sergisi متحف المتحف معرض المعرض جاليري غاليري فن الفن فنون الفنون للفنون
+   muzeum muzea galerii sztuka sztuki wystawa музеи музею галерея галереи галереі мистецтво мистецтва мистецтв виставка
+   искусство искусства искусств выставка`.split(/\s+/),
 );
-const PLACE_PREPOSITIONS = new Set(["in", "i", "en", "à"]);
+const PLACE_PREPOSITIONS = new Set(["in", "i", "en", "à", "w", "we", "у", "в", "во", "في"]);
 const MAX_WORDS = 4;
 
 export interface QueryParts {

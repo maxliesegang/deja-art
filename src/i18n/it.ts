@@ -26,6 +26,7 @@ export const it: Messages = {
     from: (date) => `dal: ${date}`,
     until: (date) => `fino al: ${date}`,
     today: "Oggi",
+    separator: ", ",
     offline: "Sei offline. Puoi ancora cercare nelle tue visite e nelle mostre già caricate.",
   },
   errors: {

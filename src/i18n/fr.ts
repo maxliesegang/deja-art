@@ -23,6 +23,7 @@ export const fr: Messages = {
     from: (date) => `à partir de : ${date}`,
     until: (date) => `jusqu’à : ${date}`,
     today: "Aujourd’hui",
+    separator: ", ",
     offline: "Vous êtes hors ligne. Vous pouvez toujours chercher dans vos visites et les expositions déjà chargées.",
   },
   errors: {

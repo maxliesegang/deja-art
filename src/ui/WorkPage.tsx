@@ -69,7 +69,7 @@ export function WorkPage({ id }: { id: Qid }) {
             {work.creators.length === 0 && t.common.unknownCreator}
             {work.creators.map((creator, i) => (
               <Fragment key={creator.id}>
-                {i > 0 && ", "}
+                {i > 0 && t.common.separator}
                 {isIdentifiable(creator.id)
                   ? <a href={paths.artist(creator.id)}>{format.name(creator)}</a>
                   : format.name(creator)}
