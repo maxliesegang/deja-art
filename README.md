@@ -26,7 +26,7 @@ Every push to `main` is tested and published to GitHub Pages (`.github/workflows
 | `src/wikidata` | Queries, network, parsing; pictures from Wikimedia Commons |
 | `src/storage` | IndexedDB; visits are kept apart from the cache |
 | `src/services` | Refreshing, saving visits, device features |
-| `src/i18n` | One file per language: de, en, fr, it, es, pl, uk, ru, tr, ar |
+| `src/i18n` | One file per language: de, en, fr, it, es, pl, lt, uk, ru, tr, ar |
 | `src/ui` | Interface |
 
 ## Decisions
@@ -46,7 +46,8 @@ Every push to `main` is tested and published to GitHub Pages (`.github/workflows
 - **Location and organiser:** The location (P276) decides where an exhibition is: nearby, cities and check-in use nothing else. The organiser (P664) is recorded for less than half of all exhibitions, so it only adds: a museum page also lists what the museum shows elsewhere, and an exhibition page names the organiser if it is not the venue.
 - **Work page:** Every work in a list leads to its own page: picture, your visits, details such as material and size, then the other recorded exhibitions. What an opened exhibition already told is shown at once, also offline.
 - **Languages:** To add one, extend `LANGUAGES` in `src/domain/types.ts` and add a file in `src/i18n`; queries follow by themselves. Add its filler words to `src/domain/query.ts` and `description.ts`, and a Dexie version that has cached names loaded again. Names missing in a language fall back to Wikidata's default, then English.
-- **Polish, Ukrainian, Russian:** Texts avoid the past tense about the user, which would need a gender. Month names change with the grammatical case, so a month without a day stands after a colon or dash, never after a preposition. Cyrillic letters come from the device's own font.
+- **Language choice:** A button with the current language, on the start page and under "More", opens the list. It is on the start page because someone who cannot read the current language would not find it elsewhere. Languages carry their own names, sorted the same way everywhere, and no flags, because a flag stands for a country. The first entry follows the device, which is also the default; only a chosen language is stored.
+- **Polish, Lithuanian, Ukrainian, Russian:** Texts avoid forms about the user that would need a gender. Month names change with the grammatical case, so a month without a day stands after a colon or dash, never after a preposition. Cyrillic letters come from the device's own font.
 - **Arabic:** The page runs right to left, so styles use `inline-start` and `inline-end` instead of left and right. Names from Wikidata are isolated, because they are often in Latin script. The font is the device's own, as Archivo has no Arabic letters. Digits are 0–9 everywhere.
 - **Pictures:** Always credited with licence and, if known, author. Files without a stated licence are skipped. Work lists load thumbnails when an exhibition is opened. If at least a third of the works have one, they hang as a gallery, and the others become wall labels of the same size. Otherwise the list stays compact. If Commons is down, everything else still works.
 - **Query service:** The app uses the new Wikidata Query Service (QLever), because the old one closes on 30 June 2027. Queries stick to standard SPARQL. Text search goes to the Wikidata API first, and the IDs found go into the query. Requests in a browser are limited to about 240 per minute for queries and 200 for the API.

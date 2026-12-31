@@ -7,12 +7,12 @@ import { isolate, localeOf } from "../domain/locale";
 import type { Library } from "../domain/sightings";
 import { messages, type Messages } from "../i18n";
 import type { Nearby } from "./nearby";
-import type { Settings } from "./settings";
+import type { Settings, SettingsChange } from "./settings";
 import { WikidataError } from "../wikidata/client";
 
 interface AppContext {
   settings: Settings;
-  update: (change: Partial<Settings>) => void;
+  update: (change: SettingsChange) => void;
   library: Library | undefined;
   online: boolean;
   nearby: Nearby;

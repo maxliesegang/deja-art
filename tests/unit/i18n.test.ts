@@ -41,7 +41,7 @@ it("writes dates with the digits used elsewhere", () => {
 });
 
 it("asks Wikidata for every language and falls back to English", () => {
-  expect(labelsQuery(["Q1"])).toContain('"pl", "uk", "ru", "tr", "ar", "mul"');
+  expect(labelsQuery(["Q1"])).toContain('"pl", "lt", "uk", "ru", "tr", "ar", "mul"');
   expect(infoQuery(["Q1"])).toContain("<https://ar.wikipedia.org/>");
   expect(pickLabel({ de: "Titel", en: "Title" }, "ar")).toBe("Title");
 });
@@ -64,4 +64,13 @@ it("understands Slavic searches and descriptions", () => {
   for (const text of ["wystawa sztuki w Niemczech", "мистецька виставка у музеї", "художественная выставка в Германии"]) {
     expect(usefulDescription(text, [])).toBeNull();
   }
+});
+
+it("speaks and understands Lithuanian", () => {
+  const { lt } = messages;
+  expect([1, 2, 10, 11, 21, 22].map(lt.nearby.count))
+    .toEqual(["1 paroda", "2 parodos", "10 parodų", "11 parodų", "21 paroda", "22 parodos"]);
+  expect([1900, 1920].map(lt.common.decade)).toEqual(["XX a. 1-asis dešimtmetis", "XX a. 3-iasis dešimtmetis"]);
+  expect(splitQuery("dailės muziejus vilnius").distinctive).toEqual(["vilnius"]);
+  expect(usefulDescription("dailės paroda Vokietijoje", [])).toBeNull();
 });

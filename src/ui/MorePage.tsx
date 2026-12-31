@@ -1,15 +1,14 @@
 import { useState } from "react";
-import { Button, Label, Radio, RadioGroup } from "react-aria-components";
-import { LANGUAGES, type Lang } from "../domain/types";
-import { messages } from "../i18n";
+import { Button } from "react-aria-components";
 import { syncVisited } from "../services/sync";
 import { clearCache, clearEverything } from "../storage/db";
 import { Confirm, Notice, PageHead } from "./components";
 import { useApp } from "./context";
 import { InstallInfo } from "./Hints";
+import { LanguageChoice } from "./LanguageChoice";
 
 export function MorePage() {
-  const { t, lang, update } = useApp();
+  const { t } = useApp();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   return (
@@ -18,12 +17,8 @@ export function MorePage() {
       <div className="content">
 
         <section>
-          <RadioGroup className="choices" value={lang} onChange={(value) => update({ lang: value as Lang })}>
-            <Label className="h2">{t.more.language}</Label>
-            {LANGUAGES.map((code) => (
-              <Radio key={code} value={code}><span lang={code}>{messages[code].languageName}</span></Radio>
-            ))}
-          </RadioGroup>
+          <h2>{t.more.language}</h2>
+          <LanguageChoice className="button" />
         </section>
 
         <section>

@@ -11,6 +11,7 @@ import { useApp } from "./context";
 import { Encounters, KnownHere, SeenWorks } from "./Encounters";
 import { Hints } from "./Hints";
 import { useTask, useToday } from "./hooks";
+import { LanguageChoice } from "./LanguageChoice";
 import { paths } from "./router";
 import { EditVisit } from "./VisitDialog";
 
@@ -109,7 +110,12 @@ function HomeHead({ current, compact }: {
           <p className="app-name">{t.home.checkedIn}</p>
           <EditButton label={title ?? ""} onPress={() => setEditing(true)} />
         </div>
-      ) : <p className="app-name">{APP_NAME}</p>)}
+      ) : (
+        <div className="app-bar">
+          <p className="app-name">{APP_NAME}</p>
+          <LanguageChoice className="language" />
+        </div>
+      ))}
       <h1 tabIndex={-1}>{title ?? question}</h1>
       {!compact && library && (current ? (
         <>

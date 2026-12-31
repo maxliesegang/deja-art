@@ -1,5 +1,5 @@
-/** Polish, Ukrainian and Russian need three forms: 1 работа, 2 работы, 5 работ. Ukrainian and Russian use the first for 21 as well. */
-export function counter(lang: "pl" | "uk" | "ru") {
+/** These languages need three forms: 1 работа, 2 работы, 5 работ. All but Polish use the first for 21 as well. */
+export function counter(lang: "pl" | "uk" | "ru" | "lt") {
   const rules = new Intl.PluralRules(lang);
   return (count: number, one: string, few: string, many: string) => {
     const rule = rules.select(count);

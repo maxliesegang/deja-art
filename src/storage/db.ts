@@ -1,4 +1,4 @@
-import Dexie, { type Table } from "dexie";
+import Dexie, { type Table, type Transaction } from "dexie";
 import type { Artist, Creator, CurrentExhibition, Exhibition, ExhibitionBase, Info, Labels, Picture, PlaceKind, Qid, Visit, Work, WorkDetails } from "../domain/types";
 import type { Library } from "../domain/sightings";
 import type { ArtistDetails, Details, FetchedWork, PlaceDetails } from "../wikidata/api";
@@ -30,6 +30,14 @@ export interface CurrentList {
 }
 
 export const placeKey = (kind: PlaceKind, id: Qid) => `${kind}:${id}`;
+
+/** Makes cached names load again once online. Until then, everything stays usable offline. */
+async function reloadNames(change: Transaction): Promise<void> {
+  await change.table<Exhibition>("exhibitions").toCollection().modify((exhibition) => { exhibition.extra = null; });
+  for (const name of ["places", "artists", "workDetails", "current"]) {
+    await change.table<{ fetchedAt: string }>(name).toCollection().modify((entry) => { entry.fetchedAt = ""; });
+  }
+}
 
 class Database extends Dexie {
   /** Personal data. */
@@ -67,13 +75,10 @@ class Database extends Dexie {
       });
     this.version(5).stores({ workDetails: "id" });
     this.version(6).stores({ current: "key" });
-    // Loaded again once online, which adds names in the languages new since then. Until then, everything stays usable offline.
-    this.version(7).upgrade(async (change) => {
-      await change.table<Exhibition>("exhibitions").toCollection().modify((exhibition) => { exhibition.extra = null; });
-      for (const name of ["places", "artists", "workDetails", "current"]) {
-        await change.table<{ fetchedAt: string }>(name).toCollection().modify((entry) => { entry.fetchedAt = ""; });
-      }
-    });
+    // Polish, Ukrainian, Russian, Turkish and Arabic.
+    this.version(7).upgrade(reloadNames);
+    // Lithuanian.
+    this.version(8).upgrade(reloadNames);
   }
 }
 

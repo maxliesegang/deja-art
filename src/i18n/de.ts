@@ -221,6 +221,7 @@ export const de = {
   more: {
     title: "Mehr",
     language: "Sprache",
+    deviceLanguage: "Sprache des Geräts",
     privacy: "Datenschutz",
     privacyText: [
       "Deine Besuche bleiben auf diesem Gerät. Es gibt kein Konto und kein Tracking.",

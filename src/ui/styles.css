@@ -99,7 +99,11 @@ main { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 24px); }
   border: 0; background: none; font-weight: 600; cursor: pointer;
 }
 .app-name { font-weight: 700; }
-.checked-in { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-block: -10px; }
+.app-bar, .checked-in { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-block: -10px; }
+.language {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; border: 0; background: none;
+  font-weight: 600; cursor: pointer;
+}
 .checked-in .icon-button { margin-inline-end: -12px; }
 /* Two ways on, side by side if the words fit */
 .choice { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; margin-top: 10px; }
@@ -190,7 +194,7 @@ a.row, button.row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .soon { font-weight: 650; }
 .reason { margin-top: 4px; font-size: .95rem; }
 .reason strong { font-weight: 650; }
-.row > svg:last-child { color: var(--muted); }
+.row > svg:last-child:not(.check) { color: var(--muted); }
 a.row:hover .row-title, button.row:hover .row-title { text-decoration: underline; text-decoration-thickness: 1px; }
 .distance { flex: none; font-stretch: var(--display); font-size: 1.08rem; }
 .visit { display: flex; align-items: center; gap: 8px; }
@@ -306,7 +310,7 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .choices .react-aria-Radio[data-selected] { font-weight: 650; }
 
 /* Right to left. Arabic letters are joined and reach higher and lower than Latin ones. */
-[dir="rtl"] :is(.back svg, .external svg, .row > svg:last-child) { scale: -1 1; }
+[dir="rtl"] :is(.back svg, .external svg, .row > svg:last-child:not(.check)) { scale: -1 1; }
 /* Neighbouring links in Latin script would otherwise run left to right as one. */
 [dir="rtl"] a { unicode-bidi: isolate; }
 [dir="rtl"] .work img { object-position: top left; }

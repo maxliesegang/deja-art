@@ -1,6 +1,6 @@
 export type Qid = `Q${number}`;
 
-export const LANGUAGES = ["de", "en", "fr", "it", "es", "pl", "uk", "ru", "tr", "ar"] as const;
+export const LANGUAGES = ["de", "en", "fr", "it", "es", "pl", "lt", "uk", "ru", "tr", "ar"] as const;
 export type Lang = (typeof LANGUAGES)[number];
 
 export interface FuzzyDate {

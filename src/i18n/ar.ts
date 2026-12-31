@@ -234,6 +234,7 @@ export const ar: Messages = {
   more: {
     title: "المزيد",
     language: "اللغة",
+    deviceLanguage: "لغة الجهاز",
     privacy: "الخصوصية",
     privacyText: [
       "تبقى زياراتك على هذا الجهاز. لا حساب ولا تتبّع.",

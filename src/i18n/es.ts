@@ -219,6 +219,7 @@ export const es: Messages = {
   more: {
     title: "Más",
     language: "Idioma",
+    deviceLanguage: "Idioma del dispositivo",
     privacy: "Privacidad",
     privacyText: [
       "Tus visitas se quedan en este dispositivo. No hay cuenta ni seguimiento.",

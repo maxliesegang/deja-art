@@ -384,12 +384,14 @@ test("nearby search sends only a rounded position", async ({ page, context, wiki
 
 for (const [code, language, title] of [
   ["en", "English", "More"], ["fr", "Français", "Plus"], ["it", "Italiano", "Altro"], ["es", "Español", "Más"],
-  ["pl", "Polski", "Więcej"], ["uk", "Українська", "Більше"], ["ru", "Русский", "Ещё"],
+  ["pl", "Polski", "Więcej"], ["lt", "Lietuvių", "Daugiau"], ["uk", "Українська", "Більше"], ["ru", "Русский", "Ещё"],
   ["tr", "Türkçe", "Diğer"], ["ar", "العربية", "المزيد"],
 ] as const) {
   test(`interface in ${language}, without sideways scrolling`, async ({ page }) => {
     await page.goto("#/more");
-    await page.getByText(language, { exact: true }).click();
+    await page.getByRole("button", { name: "Sprache: Deutsch" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: language, exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page.locator("html")).toHaveAttribute("lang", code);
     await expect(page.locator("html")).toHaveAttribute("dir", code === "ar" ? "rtl" : "ltr");
@@ -515,4 +517,36 @@ test("usable with the keyboard", async ({ page, browserName }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(button).toBeFocused();
+});
+
+test("the language can be changed on the start page, by keyboard too", async ({ page }) => {
+  await page.goto("#/");
+  await page.getByRole("button", { name: "Sprache: Deutsch" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Sprache" });
+  await expect(dialog.getByRole("listitem")).toHaveCount(12);
+  // Nothing has been chosen yet, so the app follows the device.
+  const current = dialog.getByRole("button", { name: "Sprache des Geräts Deutsch" });
+  await expect(current).toHaveAttribute("aria-current", "true");
+  await expect(current).toBeFocused();
+  await dialog.getByRole("button", { name: "Lietuvių" }).focus();
+  await page.keyboard.press("Enter");
+  // The focus returns to the button, which now speaks the new language.
+  await expect(page.getByRole("button", { name: "Kalba: Lietuvių" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kurioje parodoje esi?");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "lt");
+
+  await page.getByRole("button", { name: "Kalba: Lietuvių" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Lietuvių" })).toHaveAttribute("aria-current", "true");
+  await page.getByRole("dialog").getByRole("button", { name: "Įrenginio kalba Deutsch" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  // A change on the device is followed at once.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "languages", { value: ["pl-PL"], configurable: true });
+    dispatchEvent(new Event("languagechange"));
+  });
+  await expect(page.locator("html")).toHaveAttribute("lang", "pl");
 });

@@ -1,5 +1,5 @@
 import type { Messages } from "./de";
-import { counter, roman } from "./slavic";
+import { counter, roman } from "./counting";
 
 // Past tense about the user is avoided, because it would have to assume a gender.
 // Intl ends dates in "г.", so no sentence may end right after one.
@@ -221,6 +221,7 @@ export const ru: Messages = {
   more: {
     title: "Ещё",
     language: "Язык",
+    deviceLanguage: "Язык устройства",
     privacy: "Конфиденциальность",
     privacyText: [
       "Твои визиты остаются на этом устройстве. Нет ни учётной записи, ни отслеживания.",

@@ -1,5 +1,5 @@
 import type { Messages } from "./de";
-import { counter, roman } from "./slavic";
+import { counter, roman } from "./counting";
 
 // Past tense about the user is avoided, because it would have to assume a gender.
 const n = counter("pl");
@@ -221,6 +221,7 @@ export const pl: Messages = {
   more: {
     title: "Więcej",
     language: "Język",
+    deviceLanguage: "Język urządzenia",
     privacy: "Prywatność",
     privacyText: [
       "Twoje wizyty pozostają na tym urządzeniu. Nie ma konta ani śledzenia.",

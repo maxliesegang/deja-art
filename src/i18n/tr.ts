@@ -218,6 +218,7 @@ export const tr: Messages = {
   more: {
     title: "Diğer",
     language: "Dil",
+    deviceLanguage: "Cihazın dili",
     privacy: "Gizlilik",
     privacyText: [
       "Ziyaretlerin bu cihazda kalır. Hesap da izleme de yok.",

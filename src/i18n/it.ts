@@ -223,6 +223,7 @@ export const it: Messages = {
   more: {
     title: "Altro",
     language: "Lingua",
+    deviceLanguage: "Lingua del dispositivo",
     privacy: "Privacy",
     privacyText: [
       "Le tue visite restano su questo dispositivo. Non ci sono account né tracciamento.",

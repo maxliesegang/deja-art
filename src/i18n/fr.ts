@@ -220,6 +220,7 @@ export const fr: Messages = {
   more: {
     title: "Plus",
     language: "Langue",
+    deviceLanguage: "Langue de l’appareil",
     privacy: "Confidentialité",
     privacyText: [
       "Vos visites restent sur cet appareil. Il n’y a ni compte ni suivi.",

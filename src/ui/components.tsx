@@ -62,7 +62,9 @@ function stickerText({ value, precision }: FuzzyDate, years: string | null, lang
   const name = new Intl.DateTimeFormat(localeOf(lang), { month: "short", timeZone: "UTC" })
     .format(new Date(Date.UTC(2000, Number(month) - 1, 1)))
     .replace(".", "");
-  return [precision === "day" ? `${Number(day)} ${name}` : name, year];
+  if (precision !== "day") return [name, year];
+  // Lithuanian abbreviates months as numbers and puts them first.
+  return [/^\d+$/.test(name) ? `${name}-${day}` : `${Number(day)} ${name}`, year];
 }
 
 /** The admission sticker. Decorative: the date is always written out next to it. */
