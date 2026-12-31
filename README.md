@@ -58,7 +58,7 @@ Every push to `main` is tested and published to GitHub Pages (`.github/workflows
 - **Query service:** The app uses the new Wikidata Query Service (QLever), because the old one closes on 30 June 2027. Queries stick to standard SPARQL. Text search goes to the Wikidata API first, and the IDs found go into the query. Requests in a browser are limited to about 240 per minute for queries and 200 for the API.
 - **Wikidata library:** `wikibase-sdk` is widely used but not an official Wikimedia package. The official `@wmde/wikibase-rest-api` only reads single entries and cannot find works by exhibition.
 - **Design system:** One page head, one kind of row, one way to show a work. The rules are at the top of `src/ui/styles.css`.
-- **Seen before:** Grouped by visit, so an exhibition is named once with its works below. What was only seen today comes last. The search shows no pictures, because loading them would tell Wikimedia what was searched for.
+- **Seen before:** Grouped by visit, so an exhibition is named once with its works below. What was only seen today comes last. If the search finds an artist by name, their works appear only there, those with a matching title first. The search shows no pictures, because loading them would tell Wikimedia what was searched for.
 - **Controls:** React Aria Components for dialogs, selection and keyboard use. Styles are in `src/ui/styles.css`.
 - **Network:** The build sets a Content Security Policy that allows only the app's own host, Wikidata (`query-next.wikidata.org`, `www.wikidata.org`) and Wikimedia Commons.
 - **Not shown:** Art auctions and permanent exhibitions, although Wikidata lists them as subclasses of exhibition.

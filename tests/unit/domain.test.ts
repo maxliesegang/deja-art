@@ -62,6 +62,22 @@ describe("search", () => {
     expect(result.creators[0]!.visitsWithoutWorks).toEqual([]);
   });
 
+  it("lists a work once if its title and its artist both match, with matching titles first", () => {
+    const lib = sample();
+    lib.works.get("Q12")!.searchTitles.push("Bathers by Paul Cézanne");
+    lib.works.get("Q13")!.searchTitles.push("Hommage à Cézanne");
+    const result = search("cezanne", lib);
+    expect(ids(result.works.map((hit) => hit.work))).toEqual(["Q13"]);
+    expect(ids(result.creators[0]!.works.map((hit) => hit.work))).toEqual(["Q12", "Q11"]);
+  });
+
+  it("keeps a title in view if the name only matches by chance", () => {
+    const lib = sample();
+    lib.creators.get("Q21")!.searchNames.push("Abadi");
+    const result = search("bad", lib);
+    expect(ids(result.works.map((hit) => hit.work))).toEqual(["Q12"]);
+  });
+
   it("finds creators by alias", () => {
     expect(search("milla", sample()).creators[0]!.creator.id).toBe("Q22");
   });

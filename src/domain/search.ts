@@ -19,6 +19,7 @@ export interface CreatorHit {
 }
 
 export interface SearchResult {
+  /** Without the works that are already listed below their artist in `creators`. */
   works: WorkHit[];
   creators: CreatorHit[];
   /** True if only part of the query matched, e.g. a known name plus an unknown title. */
@@ -52,6 +53,9 @@ export function findEncounters(id: Qid, library: Library): CreatorHit | null {
   const index = indexSightings(library);
   return creator && isIdentifiable(id) && index.byCreator.has(id) ? toCreatorHit(creator, library, index) : null;
 }
+
+/** From this score on, a name matches from the start of a word and not just somewhere inside. */
+const WORD_START = 2;
 
 /** 0 = no match; higher is better. */
 function score(names: string[], query: string, tokens: string[]): number {
@@ -124,11 +128,18 @@ export function search(input: string, library: Library): SearchResult {
   }
   matches.sort((a, b) => b.rank - a.rank);
 
+  // An artist found by name lists all their works, so a title with the same name in it is not shown twice.
+  // A chance match inside a name does not hide the title.
+  const found = new Set(matches.filter(({ rank }) => rank >= WORD_START).map(({ id }) => id));
+  const rankOf = new Map(works.map(({ hit, rank }) => [hit.work.id, rank]));
+  const byTitle = (a: WorkHit, b: WorkHit) => (rankOf.get(b.work.id) ?? 0) - (rankOf.get(a.work.id) ?? 0);
   return {
-    works: works.map(({ hit }) => hit),
+    works: works.map(({ hit }) => hit).filter(({ work }) => !work.creatorIds.some((id) => found.has(id))),
     creators: matches.flatMap(({ id }) => {
       const creator = library.creators.get(id);
-      return creator ? [toCreatorHit(creator, library, index)] : [];
+      if (!creator) return [];
+      const hit = toCreatorHit(creator, library, index);
+      return [{ ...hit, works: hit.works.sort(byTitle) }];
     }),
     partial,
   };
