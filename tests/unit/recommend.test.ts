@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { endsWithin, isCurrent } from "../../src/domain/exhibitions";
-import { distanceTo, suggest } from "../../src/domain/recommend";
+import { distanceTo, filterSuggestions, groupByCountry, listRunning, suggest as rank } from "../../src/domain/recommend";
+import type { Library } from "../../src/domain/sightings";
 import type { CurrentExhibition, Qid } from "../../src/domain/types";
 import { emptyInfo } from "../../src/wikidata/parse";
 import { date, exhibition, sample } from "./fixtures";
 
 const TODAY = "2026-12-30";
+const suggest = (list: CurrentExhibition[], library: Library, today: string) => rank(listRunning(list, library, today), library);
 const running = (id: Qid, over: Partial<CurrentExhibition> = {}, end = "2027-02-01"): CurrentExhibition => {
   const { labels, venues } = exhibition(id);
   return {
@@ -81,4 +83,32 @@ it("measures the distance to the nearest venue", () => {
   const here = { lat: 49, lon: 8.4 };
   expect(distanceTo(running("Q91", { positions: [{ lat: 40, lon: 3 }, here] }), here)).toBe(0);
   expect(distanceTo(running("Q91"), here)).toBeNull();
+});
+
+describe("the complete list", () => {
+  const france = { id: "Q142" as Qid, labels: { de: "Frankreich", en: "France" } };
+  const spain = { id: "Q29" as Qid, labels: { de: "Spanien" } };
+  const list = () => listRunning([
+    running("Q91", { countries: [spain, france] }, "2027-05-01"), running("Q92", { countries: [france] }), running("Q93"),
+    running("Q1", {}, "2027-01-05"),
+  ], known(), TODAY);
+  const ids = (items: { base: { id: Qid } }[]) => items.map(({ base }) => base.id);
+
+  it("also has what was visited, without a reason, and starts with what ends first", () => {
+    expect(ids(list())).toEqual(["Q1", "Q92", "Q93", "Q91"]);
+    expect(list()[0]!.reason).toBeNull();
+  });
+
+  it("can be filtered by country in any language", () => {
+    expect(ids(filterSuggestions(list(), "france"))).toEqual(["Q92", "Q91"]);
+    expect(ids(filterSuggestions(list(), "FRANKREICH spanien"))).toEqual(["Q91"]);
+    expect(filterSuggestions(list(), " ")).toHaveLength(4);
+  });
+
+  it("can be grouped by country, with unknown ones last", () => {
+    const groups = groupByCountry(list(), (a, b) => a.labels.de!.localeCompare(b.labels.de!));
+    expect(groups.map(({ country, items }) => [country?.id, ids(items)])).toEqual([
+      ["Q142", ["Q92", "Q91"]], ["Q29", ["Q91"]], [undefined, ["Q1", "Q93"]],
+    ]);
+  });
 });

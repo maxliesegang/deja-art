@@ -120,6 +120,12 @@ export const de = {
     locating: "Dein Standort wird bestimmt …",
     noneNear: (km: number) => `Im Umkreis von ${km} km ist gerade keine laufende Ausstellung erfasst.`,
     others: "Weitere weltweit",
+    showAll: (count: number) => `Alle ${count} anzeigen`,
+    all: "Laufende Ausstellungen",
+    filterHint: "Titel, Museum oder Land",
+    order: "Reihenfolge",
+    byEnd: "Endet zuerst",
+    byCountry: "Nach Land",
     coverage: (count: number) =>
       `${count === 1 ? "In Wikidata ist gerade 1 laufende Ausstellung mit Enddatum erfasst." : `In Wikidata sind gerade ${count} laufende Ausstellungen mit Enddatum erfasst.`} Viele fehlen noch.`,
     none: "In Wikidata ist gerade keine laufende Ausstellung erfasst.",

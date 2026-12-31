@@ -2,12 +2,16 @@ import { useSyncExternalStore } from "react";
 import { isValidQid } from "../domain/backup";
 import type { PlaceKind, Qid } from "../domain/types";
 
+/** The complete lists behind the sections of "Discover". */
+export const DISCOVER_LISTS = ["matches", "nearby", "all"] as const;
+export type DiscoverList = (typeof DISCOVER_LISTS)[number];
+
 /** Hash routes, so reloading a subpage works on any plain web host. */
 export type Route =
   | { page: "home" }
   | { page: "exhibitions" }
   | { page: "nearby" }
-  | { page: "discover" }
+  | { page: "discover"; list: DiscoverList | null }
   | { page: "exhibition"; id: Qid }
   | { page: "place"; kind: PlaceKind; id: Qid }
   | { page: "artist"; id: Qid }
@@ -20,6 +24,7 @@ export const paths = {
   exhibitions: "#/exhibitions",
   nearby: "#/nearby",
   discover: "#/discover",
+  discoverList: (list: DiscoverList) => `#/discover/${list}`,
   exhibition: (id: Qid) => `#/exhibitions/${id}`,
   place: (kind: PlaceKind, id: Qid) => `#/${kind === "city" ? "cities" : "museums"}/${id}`,
   artist: (id: Qid) => `#/artists/${id}`,
@@ -44,7 +49,8 @@ export function parseRoute(hash: string): Route {
       ? { page: "place", kind: first === "cities" ? "city" : "museum", id: second }
       : { page: "exhibitions" };
   }
-  if (first === "nearby" || first === "discover" || first === "history" || first === "more") return { page: first };
+  if (first === "discover") return { page: first, list: DISCOVER_LISTS.find((list) => list === second) ?? null };
+  if (first === "nearby" || first === "history" || first === "more") return { page: first };
   return { page: "home" };
 }
 

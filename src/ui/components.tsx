@@ -315,24 +315,34 @@ export function InfoLinks({ info, website }: { info: Info; website?: string }) {
 /** Whoever wants more than the start of a list should not have to tap often. */
 const MORE_AT_ONCE = 20;
 
+/** How far lists were opened, so that "back" finds the page as it was left. */
+const opened = new Map<string, number>();
+
 /** Long lists start short and grow on demand. */
-export function MoreList<T>({ items, step = 30, className, children }: {
+export function MoreList<T>({ items, name, step = 30, className, children }: {
   items: T[];
+  /** Unique on its page. Without it, the list starts short again after "back". */
+  name?: string;
   step?: number;
   className?: string;
   children: (item: T) => ReactNode;
 }) {
   const { t } = useApp();
-  const [limit, setLimit] = useState(step);
+  const [key] = useState(() => name && `${location.hash} ${name}`);
+  const [limit, setLimit] = useState((key && opened.get(key)) || step);
   // One or two more take no more space than the button would.
   const shown = items.length - limit <= 2 ? items.length : limit;
   const rest = items.length - shown;
   const next = Math.max(step, MORE_AT_ONCE);
+  const showMore = () => {
+    if (key) opened.set(key, limit + next);
+    setLimit(limit + next);
+  };
   return (
     <>
       <ul className={className}>{items.slice(0, shown).map(children)}</ul>
       {rest > 0 && (
-        <Button className="button quiet more" onPress={() => setLimit(limit + next)}>
+        <Button className="button quiet more" onPress={showMore}>
           {t.common.showMore(Math.min(rest, next))}
         </Button>
       )}

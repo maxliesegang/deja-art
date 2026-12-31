@@ -47,7 +47,7 @@ function Results() {
       {running.length > 0 && (
         <section>
           <SectionTitle count={running.length}>{t.exhibitions.phases.running}</SectionTitle>
-          <ExhibitionRows items={running} end={({ id }) => distance(distances.get(id) ?? 0)} />
+          <ExhibitionRows items={running} name="running" end={({ id }) => distance(distances.get(id) ?? 0)} />
         </section>
       )}
       {venues.length === 0 ? <p>{t.nearby.none(radius)}</p> : (

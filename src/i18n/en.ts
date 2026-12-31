@@ -122,6 +122,12 @@ export const en: Messages = {
     locating: "Finding your location…",
     noneNear: (km) => `No current exhibition is recorded within ${km} km.`,
     others: "More worldwide",
+    showAll: (count) => `Show all ${count}`,
+    all: "Current exhibitions",
+    filterHint: "Title, museum or country",
+    order: "Order",
+    byEnd: "Ending first",
+    byCountry: "By country",
     coverage: (count) =>
       `${count === 1 ? "Wikidata currently lists 1 running exhibition with an end date." : `Wikidata currently lists ${count} running exhibitions with an end date.`} Many are still missing.`,
     none: "Wikidata currently lists no running exhibition.",

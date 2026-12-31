@@ -119,6 +119,12 @@ export const fr: Messages = {
     locating: "Recherche de votre position…",
     noneNear: (km) => `Aucune exposition en cours n’est répertoriée dans un rayon de ${km} km.`,
     others: "Ailleurs dans le monde",
+    showAll: (count) => `Tout afficher (${count})`,
+    all: "Expositions en cours",
+    filterHint: "Titre, musée ou pays",
+    order: "Ordre",
+    byEnd: "Fin la plus proche",
+    byCountry: "Par pays",
     coverage: (count) =>
       `${count === 1 ? "Wikidata répertorie actuellement 1 exposition en cours avec une date de fin." : `Wikidata répertorie actuellement ${count} expositions en cours avec une date de fin.`} Beaucoup manquent encore.`,
     none: "Wikidata ne répertorie actuellement aucune exposition en cours.",

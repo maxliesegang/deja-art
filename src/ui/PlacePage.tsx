@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FILTER_FROM } from "../config";
 import { filterExhibitions } from "../domain/exhibitions";
 import type { PlaceKind, Qid } from "../domain/types";
 import { isStale, refreshPlace } from "../services/sync";
@@ -7,9 +8,6 @@ import { InfoLinks, Loading, Notice, PageHead, SearchInput, SourceFoot } from ".
 import { useApp } from "./context";
 import { GroupedExhibitions } from "./ExhibitionList";
 import { useLive, useTask } from "./hooks";
-
-/** From this many exhibitions on, a filter is quicker than scrolling. */
-const FILTER_FROM = 10;
 
 /** All recorded exhibitions of a city or a museum. */
 export function PlacePage({ kind, id }: { kind: PlaceKind; id: Qid }) {

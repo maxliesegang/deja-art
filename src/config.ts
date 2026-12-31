@@ -20,6 +20,12 @@ export const DAY_TRIP_KM = 100;
 /** From this many days before its end, an exhibition is marked as ending soon. */
 export const ENDS_SOON_DAYS = 14;
 
+/** So many entries introduce a list that has its own page. */
+export const PREVIEW_ROWS = 5;
+
+/** From this many exhibitions on, a filter is quicker than scrolling. */
+export const FILTER_FROM = 10;
+
 /** Nearby search: first radius, and the wider one offered afterwards. */
 export const NEARBY_RADII_KM = [15, 50] as const;
 

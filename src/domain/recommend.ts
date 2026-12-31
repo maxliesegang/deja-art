@@ -1,4 +1,4 @@
-import { isCurrent } from "./exhibitions";
+import { filterByNames, isCurrent } from "./exhibitions";
 import { dateRange } from "./fuzzyDate";
 import { normalize } from "./text";
 import { distanceKm, type Position } from "./geo";
@@ -53,11 +53,10 @@ function isSame(a: CurrentExhibition, b: CurrentExhibition): boolean {
   return related(a).some((id) => related(b).includes(id)) || openings(a).some((text) => openings(b).includes(text));
 }
 
-/** Everything that is running and not visited yet: best match first, then what ends first. */
-export function suggest(current: CurrentExhibition[], library: Library, today: string): Suggestion[] {
+/** Everything that is running, each exhibition once: what ends first comes first. Visited ones have no reason. */
+export function listRunning(current: CurrentExhibition[], library: Library, today: string): Suggestion[] {
   const known = knownFrom(library);
-  const visited = new Set(library.visits.map(({ exhibitionId }) => exhibitionId));
-  const rank = ({ reason }: Suggestion) => (reason ? KINDS.indexOf(reason.kind) : KINDS.length);
+  const visited = visitedIn(library);
   const end = ({ base }: Suggestion) => dateRange(base.end)?.last ?? "";
   const open = current
     .filter(({ base }) => isCurrent(base, today))
@@ -65,12 +64,34 @@ export function suggest(current: CurrentExhibition[], library: Library, today: s
     .sort((a, b) => Number(visited.has(b.base.id)) - Number(visited.has(a.base.id)));
   return open
     .filter((exhibition, i) => !open.slice(0, i).some((earlier) => isSame(earlier, exhibition)))
+    .map((exhibition) => ({ ...exhibition, reason: visited.has(exhibition.base.id) ? null : reasonFor(exhibition, known) }))
+    .sort((a, b) => end(a).localeCompare(end(b)));
+}
+
+const visitedIn = ({ visits }: Library) => new Set(visits.map(({ exhibitionId }) => exhibitionId));
+
+/** What is not visited yet: best match first, then in the order given. */
+export function suggest(running: Suggestion[], library: Library): Suggestion[] {
+  const visited = visitedIn(library);
+  const rank = ({ reason }: Suggestion) => (reason ? KINDS.indexOf(reason.kind) : KINDS.length);
+  return running
     .filter(({ base }) => !visited.has(base.id))
-    .map((exhibition) => ({ ...exhibition, reason: reasonFor(exhibition, known) }))
-    .sort((a, b) =>
-      rank(a) - rank(b)
-      || (b.reason?.items.length ?? 0) - (a.reason?.items.length ?? 0)
-      || end(a).localeCompare(end(b)));
+    .sort((a, b) => rank(a) - rank(b) || (b.reason?.items.length ?? 0) - (a.reason?.items.length ?? 0));
+}
+
+/** Searches everything a row shows by name. */
+export const filterSuggestions = (items: Suggestion[], input: string): Suggestion[] =>
+  filterByNames(items, input, ({ base, countries, reason }) => [base, ...base.venues, ...countries, ...(reason?.items ?? [])]);
+
+/** One group per country, by name; what has no recorded country comes last. A show in two countries is in both. */
+export function groupByCountry(items: Suggestion[], compare: (a: Named, b: Named) => number) {
+  const countries = new Map(items.flatMap((item) => item.countries.map((country) => [country.id, country] as const)));
+  const groups: { country: Named | null; items: Suggestion[] }[] = [...countries.values()].sort(compare).map((country) => ({
+    country,
+    items: items.filter((item) => item.countries.some(({ id }) => id === country.id)),
+  }));
+  const rest = items.filter((item) => item.countries.length === 0);
+  return rest.length > 0 ? [...groups, { country: null, items: rest }] : groups;
 }
 
 /** To the nearest venue; null if no venue has a recorded position. */

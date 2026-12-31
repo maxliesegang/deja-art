@@ -22,12 +22,12 @@ export function SeenGroups<T extends { visits: Visit[] }>({ items, children }: {
   const onlyToday = (visits: Visit[]) => visits.every(({ date }) => date.value === today);
   const groups = groupByVisits(items).sort((a, b) => Number(onlyToday(a.visits)) - Number(onlyToday(b.visits)));
   return (
-    <MoreList className="groups" items={groups} step={10}>
+    <MoreList className="groups" items={groups} name={`seen ${groups[0]?.key}`} step={10}>
       {(group) => (
         <li key={group.key}>
           <VisitLinks visits={group.visits} />
           <p className="muted">{t.search.probablySeen}</p>
-          <MoreList className="items" items={group.items} step={5}>{children}</MoreList>
+          <MoreList className="items" items={group.items} name={`seen at ${group.key}`} step={5}>{children}</MoreList>
         </li>
       )}
     </MoreList>

@@ -32,10 +32,17 @@ const exhibitions: Record<string, { venues: string[]; start: string; end: string
   Q106: { venues: ["Q200", "Q201"], start: `${year - 1}-01-01`, end: `${year + 1}-06-30`, works: [], creators: [] },
 };
 
+/** Enough running exhibitions for lists with their own page. */
+const MANY = Array.from({ length: 40 }, (_, i) => `Q${1000 + i}`);
+MANY.forEach((id, i) => {
+  names[id] = { labels: { de: `Probe ${i + 1}` } };
+  exhibitions[id] = { venues: [i % 2 ? "Q201" : "Q200"], start: `${year - 1}-01-01`, end: `${year + 2}-01-${String(1 + (i % 28)).padStart(2, "0")}`, works: [], creators: [] };
+});
+
 const uri = (id: string) => ({ type: "uri", value: `http://www.wikidata.org/entity/${id}` });
 const lit = (value: string, lang?: string) => ({ type: "literal", value, ...(lang ? { "xml:lang": lang } : {}) });
 
-function answer(query: string): object[] {
+function answer(query: string, many: boolean): object[] {
   const listed = (variable: string): string[] =>
     new RegExp(`VALUES \\?${variable} \\{([^}]*)\\}`).exec(query)?.[1]?.match(/Q\d+/g) ?? [];
   if (query.includes("owl:sameAs")) return listed("ex").map((id) => ({ ex: uri(id), statements: lit("5") }));
@@ -66,7 +73,7 @@ function answer(query: string): object[] {
   if (query.includes("geof:distance")) {
     return [{ venue: uri("Q200"), location: lit("Point(8.4 49.01)"), count: lit("3") }];
   }
-  if (query.includes("?until")) return exhibitionRows(["Q101", "Q104", "Q105"]);
+  if (query.includes("?until")) return exhibitionRows(["Q101", "Q104", "Q105", ...(many ? MANY : [])]);
   if (query.includes("?country")) {
     return [
       { item: uri("Q200"), country: uri("Q901") }, { item: uri("Q200"), location: lit("Point(8.4 49.01)") },
@@ -171,7 +178,7 @@ const pictures = {
 
 /** Stands in for Wikidata and Commons, and records every host the page contacts. */
 export async function mockWikidata(context: BrowserContext) {
-  const state = { down: false, picturesDown: false, hosts: new Set<string>(), queries: [] as string[] };
+  const state = { down: false, many: false, picturesDown: false, hosts: new Set<string>(), queries: [] as string[] };
   context.on("request", (request) => {
     const url = new URL(request.url());
     if (url.protocol.startsWith("http")) state.hosts.add(url.host);
@@ -186,7 +193,7 @@ export async function mockWikidata(context: BrowserContext) {
     await route.fulfill({
       contentType: "application/sparql-results+json",
       headers: { "access-control-allow-origin": "*" },
-      body: JSON.stringify({ head: { vars: [] }, results: { bindings: answer(query) } }),
+      body: JSON.stringify({ head: { vars: [] }, results: { bindings: answer(query, state.many) } }),
     });
   });
   await context.route("https://www.wikidata.org/w/api.php**", async (route) => {

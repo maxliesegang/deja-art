@@ -79,10 +79,15 @@ export function rankMatches<T extends ExhibitionBase>(exhibitions: T[], input: s
 }
 
 export function filterExhibitions<T extends ExhibitionBase>(exhibitions: T[], input: string): T[] {
+  return filterByNames(exhibitions, input, (exhibition) => [exhibition, ...exhibition.venues]);
+}
+
+/** Every word has to appear in one of the names, in any language. */
+export function filterByNames<T>(items: T[], input: string, namesOf: (item: T) => Pick<Named, "labels">[]): T[] {
   const tokens = tokenize(input);
-  if (tokens.length === 0) return exhibitions;
-  return exhibitions.filter(({ labels, venues }) => {
-    const text = normalize([labels, ...venues.map((v) => v.labels)].flatMap((l) => Object.values(l)).join(" "));
+  if (tokens.length === 0) return items;
+  return items.filter((item) => {
+    const text = normalize(namesOf(item).flatMap(({ labels }) => Object.values(labels)).join(" "));
     return tokens.every((token) => text.includes(token));
   });
 }

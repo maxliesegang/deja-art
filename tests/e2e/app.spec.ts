@@ -396,7 +396,7 @@ for (const [code, language, title] of [
     await expect(page.locator("html")).toHaveAttribute("lang", code);
     await expect(page.locator("html")).toHaveAttribute("dir", code === "ar" ? "rtl" : "ltr");
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of ["#/", "#/nearby", "#/discover", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
+    for (const path of ["#/", "#/nearby", "#/discover", "#/discover/all", "#/discover/nearby", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
@@ -469,6 +469,50 @@ test("discover matches running exhibitions on the device only", async ({ page, c
   await expect(page.getByRole("heading", { level: 1, name: "Neues von Zoé" })).toBeVisible();
   // The menu still shows where the exhibition was opened from.
   await expect(page.getByRole("navigation").getByRole("link", { name: "Entdecken" })).toHaveAttribute("aria-current", "true");
+});
+
+test("discover leads to complete lists that can be filtered and grouped", async ({ page, wikidata }) => {
+  wikidata.many = true;
+  await page.goto("#/discover");
+  const main = page.getByRole("main");
+  const rows = main.getByRole("listitem");
+  await expect(rows).toHaveCount(5);
+  await main.getByRole("link", { name: "Alle 42 anzeigen: Laufende Ausstellungen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Laufende Ausstellungen" })).toBeFocused();
+  await expect(rows).toHaveCount(42);
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Entdecken" })).toHaveAttribute("aria-current", "true");
+
+  await main.getByText("Nach Land").click();
+  const country = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Testland" }) });
+  await expect(country.getByRole("listitem")).toHaveCount(21);
+  await page.getByLabel("In 42 Ausstellungen filtern").fill("testland probe 3");
+  await expect(rows).toHaveCount(8);
+
+  // "Back" finds the list as it was left.
+  await rows.last().getByRole("link").scrollIntoViewIfNeeded();
+  await rows.last().getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: /Probe/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel("In 42 Ausstellungen filtern")).toHaveValue("testland probe 3");
+  await expect(rows).toHaveCount(8);
+  await page.getByLabel("In 42 Ausstellungen filtern").fill("nichts davon");
+  await expect(main.getByText("Hier ist nichts Passendes dabei.")).toBeVisible();
+  await main.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Entdecken" })).toBeVisible();
+});
+
+test("back returns to the same place on a page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 420 });
+  await page.goto("#/exhibitions/Q100");
+  const work = page.getByRole("link", { name: "Roter Kreis" });
+  await expect(work).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 500));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(500);
+  await page.waitForTimeout(100);
+  await work.evaluate((link: HTMLElement) => link.click());
+  await expect(page.getByRole("heading", { level: 1, name: "Roter Kreis" })).toBeVisible();
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(500);
 });
 
 test("checking in to an exhibition at several places only asks where", async ({ page }) => {

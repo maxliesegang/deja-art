@@ -118,6 +118,12 @@ export const es: Messages = {
     locating: "Buscando tu ubicación…",
     noneNear: (km) => `No hay exposiciones en curso registradas en un radio de ${km} km.`,
     others: "Más en todo el mundo",
+    showAll: (count) => `Mostrar todas (${count})`,
+    all: "Exposiciones en curso",
+    filterHint: "Título, museo o país",
+    order: "Orden",
+    byEnd: "Terminan antes",
+    byCountry: "Por país",
     coverage: (count) =>
       `${count === 1 ? "Wikidata registra ahora 1 exposición en curso con fecha de fin." : `Wikidata registra ahora ${count} exposiciones en curso con fecha de fin.`} Todavía faltan muchas.`,
     none: "Wikidata no registra ahora ninguna exposición en curso.",

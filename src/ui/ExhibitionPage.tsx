@@ -173,7 +173,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
         {loaded && artists.length > 0 && (
           <section>
             <SectionTitle count={artists.length}>{t.exhibition.creators}</SectionTitle>
-            <MoreList className="tags" items={artists} step={12}>
+            <MoreList className="tags" items={artists} name="artists" step={12}>
               {(artist) => <ArtistTag key={artist.id} artist={artist} />}
             </MoreList>
           </section>
@@ -182,7 +182,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
           <section>
             <SectionTitle count={works.length}>{t.exhibition.works}</SectionTitle>
             {works.length > 0 && (
-              <MoreList className={`works ${asGallery ? "tiles" : "items"}`} items={hung} step={20}>
+              <MoreList className={`works ${asGallery ? "tiles" : "items"}`} items={hung} name="works" step={20}>
                 {(work) => (
                   <WorkItem
                     key={work.id} work={work} creators={workCreators} collections tile={asGallery}

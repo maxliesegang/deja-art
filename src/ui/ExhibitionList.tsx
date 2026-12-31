@@ -6,8 +6,10 @@ import { rememberExhibition } from "../services/sync";
 import { ExhibitionRow, MoreList, SectionTitle } from "./components";
 import { useApp } from "./context";
 
-export function ExhibitionRows({ items, at, step, end, country, reason }: {
+export function ExhibitionRows({ items, name, at, step, end, country, reason }: {
   items: ExhibitionBase[];
+  /** See MoreList. */
+  name?: string;
   at?: Qid;
   step?: number;
   end?: (item: ExhibitionBase) => ReactNode;
@@ -15,7 +17,7 @@ export function ExhibitionRows({ items, at, step, end, country, reason }: {
   reason?: (item: ExhibitionBase) => ReactNode;
 }) {
   return (
-    <MoreList className="rows" items={items} step={step}>
+    <MoreList className="rows" items={items} name={name} step={step}>
       {(item) => (
         <ExhibitionRow
           key={item.id} exhibition={item} at={at} end={end?.(item)} country={country?.(item)} reason={reason?.(item)}
@@ -31,7 +33,7 @@ export function GroupedExhibitions({ exhibitions, at }: { exhibitions: Exhibitio
   return groupByPhase(exhibitions, todayIso()).map(({ phase, items }) => (
     <section key={phase}>
       <SectionTitle count={items.length}>{t.exhibitions.phases[phase]}</SectionTitle>
-      <ExhibitionRows items={items} at={at} />
+      <ExhibitionRows items={items} name={phase} at={at} />
     </section>
   ));
 }

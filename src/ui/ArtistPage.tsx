@@ -95,14 +95,14 @@ export function ArtistPage({ id }: { id: Qid }) {
                 <Notice onRetry={task.state === "running" ? undefined : refresh}>{t.artist.picturesFailed}</Notice>
               )}
               {artist.works.length > 0 && (
-                <MoreList className="gallery" items={artist.works} step={6}>
+                <MoreList className="gallery" items={artist.works} name="works" step={6}>
                   {(work) => <PicturedItem key={work.id} work={work} />}
                 </MoreList>
               )}
             </section>
             <section>
               <SectionTitle count={exhibitions.length}>{t.artist.exhibitions}</SectionTitle>
-              {exhibitions.length > 0 ? <ExhibitionRows items={exhibitions} /> : <p>{t.exhibitions.noneAt(format.name(artist))}</p>}
+              {exhibitions.length > 0 ? <ExhibitionRows items={exhibitions} name="exhibitions" /> : <p>{t.exhibitions.noneAt(format.name(artist))}</p>}
             </section>
             <SourceFoot id={id} updatedAt={artist.fetchedAt} running={task.state === "running"} onReload={refresh} />
           </>

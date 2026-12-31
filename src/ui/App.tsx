@@ -24,6 +24,29 @@ import { WorkPage } from "./WorkPage";
 
 /** Scroll position per page, restored on "back" but not when following a link. */
 const scrollPositions = new Map<string, number>();
+/** Saved data takes a moment to appear; after that, the page has become shorter. */
+const RESTORE_WITHIN_MS = 3000;
+const TAKES_OVER = ["wheel", "touchstart", "pointerdown", "keydown"];
+
+/** Scrolls back as soon as the page is long enough again, unless the user moves first. */
+function restoreScroll(page: HTMLElement, position: number, onEnd: () => void): () => void {
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    TAKES_OVER.forEach((type) => removeEventListener(type, stop));
+    onEnd();
+  };
+  const attempt = () => {
+    scrollTo(0, position);
+    if (Math.abs(scrollY - position) <= 1) stop();
+  };
+  const observer = new ResizeObserver(attempt);
+  const timer = setTimeout(stop, RESTORE_WITHIN_MS);
+  TAKES_OVER.forEach((type) => addEventListener(type, stop, { passive: true }));
+  observer.observe(page);
+  attempt();
+  return stop;
+}
 
 export function App() {
   const [settings, update] = useSettings();
@@ -35,6 +58,7 @@ export function App() {
   const t = messages[settings.lang];
   const main = useRef<HTMLElement>(null);
   const previous = useRef(hash);
+  const restoring = useRef(false);
 
   useEffect(() => {
     if (online) syncVisited().catch(() => undefined);
@@ -46,7 +70,9 @@ export function App() {
   }, [settings.lang]);
 
   useEffect(() => {
-    const remember = () => scrollPositions.set(previous.current, scrollY);
+    const remember = () => {
+      if (!restoring.current) scrollPositions.set(previous.current, scrollY);
+    };
     addEventListener("scroll", remember, { passive: true });
     return () => removeEventListener("scroll", remember);
   }, []);
@@ -61,7 +87,12 @@ export function App() {
     if (followed?.focus === "search") {
       main.current?.querySelector<HTMLElement>(":scope > :not([hidden]) .search input")?.focus({ preventScroll: true });
     }
-    scrollTo(0, position);
+    if (position === 0 || !main.current) {
+      scrollTo(0, 0);
+      return;
+    }
+    restoring.current = true;
+    return restoreScroll(main.current, position, () => { restoring.current = false; });
   }, [hash]);
 
   const tabs = [
@@ -90,7 +121,7 @@ export function App() {
       <AppContext value={{ settings, update, library, online, nearby }}>
         <nav className="tabs" aria-label={t.nav.label}>
           {tabs.map(({ page, href, label, Icon }) => (
-            <a key={page} href={href} aria-current={route.page === page ? "page" : activeTab === page ? "true" : undefined}>
+            <a key={page} href={href} aria-current={hash === href || (route.page === page && page === "home") ? "page" : activeTab === page ? "true" : undefined}>
               <Icon size={26} weight={activeTab === page ? "bold" : "regular"} aria-hidden="true" />
               {label}
             </a>
@@ -101,7 +132,7 @@ export function App() {
           {/* These stay mounted, so input and results survive a look at an exhibition. */}
           <div hidden={route.page !== "home"}><HomePage /></div>
           <div hidden={route.page !== "exhibitions"}><ExhibitionsPage /></div>
-          <div hidden={route.page !== "discover"}><DiscoverPage active={route.page === "discover"} /></div>
+          <div hidden={route.page !== "discover"}><DiscoverPage active={route.page === "discover"} list={route.page === "discover" ? route.list : null} /></div>
           {route.page === "nearby" && <div><NearbyPage /></div>}
           {route.page === "exhibition" && <div key={route.id}><ExhibitionPage id={route.id} /></div>}
           {route.page === "place" && (
