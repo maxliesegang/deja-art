@@ -6,7 +6,7 @@ import { rememberExhibition } from "../services/sync";
 import { ExhibitionRow, MoreList, SectionTitle } from "./components";
 import { useApp } from "./context";
 
-export function ExhibitionRows({ items, name, at, step, end, country, reason }: {
+export function ExhibitionRows({ items, name, at, step, end, country, venueNote, reason }: {
   items: ExhibitionBase[];
   /** See MoreList. */
   name?: string;
@@ -14,13 +14,15 @@ export function ExhibitionRows({ items, name, at, step, end, country, reason }: 
   step?: number;
   end?: (item: ExhibitionBase) => ReactNode;
   country?: (item: ExhibitionBase) => string | null;
+  venueNote?: (item: ExhibitionBase) => string | null;
   reason?: (item: ExhibitionBase) => ReactNode;
 }) {
   return (
     <MoreList className="rows" items={items} name={name} step={step}>
       {(item) => (
         <ExhibitionRow
-          key={item.id} exhibition={item} at={at} end={end?.(item)} country={country?.(item)} reason={reason?.(item)}
+          key={item.id} exhibition={item} at={at} end={end?.(item)} country={country?.(item)}
+          venueNote={venueNote?.(item)} reason={reason?.(item)}
           onOpen={(base) => void rememberExhibition(base)}
         />
       )}

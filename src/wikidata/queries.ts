@@ -221,6 +221,30 @@ SELECT DISTINCT ?item ?kind ?value WHERE {
   ])}
 }`;
 
+/** Who of them is a person, and the movements they belong to. */
+export const traitsQuery = (ids: readonly Qid[]) => `
+SELECT DISTINCT ?item ?kind ?value WHERE {
+  ${perItem(ids, [
+    `?item wdt:P31 wd:Q5 . BIND("person" AS ?kind)`,
+    `?item wdt:P135 ?value . BIND("movement" AS ?kind)`,
+  ])}
+}`;
+
+/** In a survey of hundreds of artists, being shown together says little. */
+const MAX_COMPANY = 40;
+
+/** Who was shown together at least twice. One exhibition alone connects almost anyone. */
+export const companyQuery = (artists: readonly Qid[]) => `
+SELECT ?item ?other (COUNT(DISTINCT ?ex) AS ?shows) WHERE {
+  { SELECT ?ex WHERE {
+    { SELECT DISTINCT ?ex WHERE { VALUES ?artist { ${values(artists)} } ?ex wdt:P10661 ?artist . } }
+    ?ex wdt:P10661 ?everyone .
+  } GROUP BY ?ex HAVING (COUNT(DISTINCT ?everyone) <= ${MAX_COMPANY}) }
+  VALUES ?item { ${values(artists)} }
+  ?ex wdt:P10661 ?item , ?other .
+  FILTER(?other != ?item)
+} GROUP BY ?item ?other HAVING (COUNT(DISTINCT ?ex) >= 2)`;
+
 export const locationsQuery = (venues: readonly Qid[]) => `
 SELECT ?item ?country ?location WHERE {
   ${perItem(venues, ["?item wdt:P17 ?country .", "?item wdt:P625 ?location ."])}

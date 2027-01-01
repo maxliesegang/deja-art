@@ -47,9 +47,20 @@ export interface CurrentExhibition {
   workIds: Qid[];
   creatorIds: Qid[];
   subjectIds: Qid[];
+  /** Everyone who takes part or is its subject. */
+  artists: (Named & { movementIds: Qid[] })[];
+  movements: Named[];
+  company: Company[];
   countries: Named[];
   /** Where its venues are, as far as recorded. */
   positions: { lat: number; lon: number }[];
+}
+
+/** Two artists who were shown together before, in exhibitions small enough for that to mean something. */
+export interface Company {
+  artistId: Qid;
+  withId: Qid;
+  shows: number;
 }
 
 /** Optional background on an exhibition or a museum. */
@@ -92,6 +103,7 @@ export interface Work extends Named {
 
 export interface Creator extends Named {
   searchNames: string[];
+  movementIds: Qid[];
 }
 
 /** A freely licensed picture on Wikimedia Commons, with what has to be credited. */

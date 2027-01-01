@@ -18,6 +18,9 @@ export const CURRENT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** What counts as near on the page of running exhibitions: worth a day trip. */
 export const DAY_TRIP_KM = 100;
 
+/** How much an exhibition has to have in common with the visits to be recommended, see `domain/recommend.ts`. */
+export const MIN_SCORE = 0.5;
+
 /** From this many days before its end, an exhibition is marked as ending soon. */
 export const ENDS_SOON_DAYS = 14;
 

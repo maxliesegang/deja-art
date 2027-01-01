@@ -31,13 +31,15 @@ export function visitWindow({ start, end }: Period, today: string): Period | nul
 
 const MAX_YEARS = 10;
 
-/** Running and not permanent: some collection displays have an end date like 2090. */
-export function isCurrent(exhibition: Period, today: string): boolean {
+/** Not permanent: some collection displays have an end date like 2090. */
+export function isTemporary(exhibition: Period): boolean {
   const start = dateRange(exhibition.start);
   const end = dateRange(exhibition.end);
-  return phaseOf(exhibition, today) === "running" && start !== null && end !== null
-    && Number(end.last.slice(0, 4)) - Number(start.first.slice(0, 4)) <= MAX_YEARS;
+  return start !== null && end !== null && Number(end.last.slice(0, 4)) - Number(start.first.slice(0, 4)) <= MAX_YEARS;
 }
+
+export const isCurrent = (exhibition: Period, today: string): boolean =>
+  phaseOf(exhibition, today) === "running" && isTemporary(exhibition);
 
 /** Whether someone could be standing in it now. Many current exhibitions have no recorded end. */
 export function mayBeOpen(exhibition: ExhibitionBase, today: string): boolean {

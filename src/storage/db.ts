@@ -79,6 +79,15 @@ class Database extends Dexie {
     this.version(7).upgrade(reloadNames);
     // Lithuanian.
     this.version(8).upgrade(reloadNames);
+    // Movements and shared exhibitions, for recommendations. Empty until loaded.
+    this.version(9).upgrade(async (change) => {
+      await change.table<Creator>("creators").toCollection().modify((creator) => { creator.movementIds = []; });
+      await change.table<Exhibition>("exhibitions").toCollection().modify((exhibition) => { exhibition.extra = null; });
+      await change.table<CurrentList>("current").toCollection().modify((list) => {
+        list.fetchedAt = "";
+        list.items = list.items.map((item) => ({ ...item, artists: [], movements: [], company: [] }));
+      });
+    });
   }
 }
 

@@ -83,6 +83,10 @@ function answer(query: string, many: boolean): object[] {
   if (query.includes('"creator" AS ?kind') && query.includes("?item")) {
     return [{ item: uri("Q104"), kind: lit("creator"), value: uri("Q400") }];
   }
+  if (query.includes('"movement" AS ?kind')) {
+    return listed("item").filter((id) => id === "Q400" || id === "Q401").map((id) => ({ item: uri(id), kind: lit("person") }));
+  }
+  if (query.includes("?shows")) return [];
   if (query.includes("?cityDescription")) {
     return listed("city").includes("Q900") ? [{ city: uri("Q900"), cityDescription: lit("erfundene Stadt") }] : [];
   }

@@ -304,6 +304,11 @@ it("collects running exhibitions with their connections and places", async () =>
     if (query.includes("?country")) {
       return reply([{ item: uri("Q7"), country: uri("Q6") }, { item: uri("Q7"), location: lit("POINT(8.400000 49.000000)") }]);
     }
+    if (query.includes('"movement"')) {
+      return reply([["Q3", "person"], ["Q5", "person"], ["Q3", "movement", "Q8"]].map(([id, kind, value]) =>
+        ({ item: uri(id!), kind: lit(kind!), ...(value ? { value: uri(value) } : {}) })));
+    }
+    if (query.includes("?shows")) return reply([{ item: uri("Q3"), other: uri("Q9"), shows: lit("2") }]);
     return reply([]);
   }));
   const current = await fetchCurrent("2026-06-15");
@@ -311,6 +316,8 @@ it("collects running exhibitions with their connections and places", async () =>
   expect(current).toMatchObject([{
     base: { id: "Q1" }, creatorIds: ["Q3"], workIds: ["Q4"], subjectIds: ["Q5"], countries: [{ id: "Q6" }],
     positions: [{ lat: 49, lon: 8.4 }],
+    artists: [{ id: "Q3", movementIds: ["Q8"] }, { id: "Q5", movementIds: [] }], movements: [{ id: "Q8" }],
+    company: [{ artistId: "Q3", withId: "Q9", shows: 2 }],
   }]);
   expect(current).toHaveLength(1);
 });

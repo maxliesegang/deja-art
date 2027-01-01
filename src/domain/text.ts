@@ -18,3 +18,6 @@ export function normalize(text: string): string {
 export function tokenize(text: string): string[] {
   return normalize(text).split(" ").filter(Boolean);
 }
+
+/** "Fantastische Frauen. Surreale Welten von …" is recognised by its beginning. Very short ones, like "18. …", are no title. */
+export const withoutSubtitle = (title: string): string => /^(.{8,}?)(?:[.:]| [–—])\s/u.exec(title)?.[1]?.trim() ?? title;

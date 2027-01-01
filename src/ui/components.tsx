@@ -172,13 +172,15 @@ export function PlaceRow({ href, title, detail, end, icon }: {
   );
 }
 
-export function ExhibitionRow({ exhibition, at, end, country, reason, onOpen }: {
+export function ExhibitionRow({ exhibition, at, end, country, venueNote, reason, onOpen }: {
   exhibition: ExhibitionBase;
   /** The museum whose page this is; its name is not repeated. */
   at?: Qid;
   end?: ReactNode;
   /** For lists that span the world. */
   country?: string | null;
+  /** Follows the museum's name. */
+  venueNote?: string | null;
   /** Why it is recommended. */
   reason?: ReactNode;
   onOpen?: (exhibition: ExhibitionBase) => void;
@@ -196,13 +198,14 @@ export function ExhibitionRow({ exhibition, at, end, country, reason, onOpen }: 
       <a className="row" href={paths.exhibition(exhibition.id)} onClick={() => onOpen?.(exhibition)}>
         <span className="row-text">
           <span className="row-title">{format.name(exhibition)}</span>
+          {reason && <span className="reason">{reason}</span>}
           {!onlyHere && (
             <span>
               {format.list([exhibition.venues.length ? format.names(exhibition.venues) : t.common.unknownVenue, country])}
+              {venueNote && <> <span className="venue-note">({venueNote})</span></>}
             </span>
           )}
           {period && <span className={soon ? "soon" : "muted"}>{period}</span>}
-          {reason && <span className="reason">{reason}</span>}
           {visit && <span className="visually-hidden">{t.exhibitions.visited}</span>}
         </span>
         {end}

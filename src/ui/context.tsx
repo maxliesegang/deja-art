@@ -3,6 +3,7 @@ import { pickLabel } from "../domain/labels";
 import type { Creator, ExhibitionBase, FuzzyDate, Inception, Labels, Lang, Named, Qid, Visit, Work } from "../domain/types";
 import { visitWindow } from "../domain/exhibitions";
 import { formatFuzzyDate, formatMonths, todayIso } from "../domain/fuzzyDate";
+import { withoutSubtitle } from "../domain/text";
 import { isolate, localeOf } from "../domain/locale";
 import type { Library } from "../domain/sightings";
 import { messages, type Messages } from "../i18n";
@@ -90,6 +91,11 @@ function createFormat(lang: Lang, t: Messages) {
         venue: writtenVenue && isolate(writtenVenue, lang),
         date: (visit.date.value === null && exhibition && run(exhibition)) || date(visit.date),
       };
+    },
+    /** A visited exhibition within a sentence, without its subtitle. */
+    shortTitle: (visit: Visit, library: Library) => {
+      const exhibition = library.exhibitions.get(visit.exhibitionId);
+      return isolate(withoutSubtitle((exhibition && pickLabel(exhibition.labels, lang)) ?? visit.titleSnapshot), lang);
     },
     timestamp: (iso: string) =>
       new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)),

@@ -1,9 +1,11 @@
 import { CaretRightIcon, NavigationArrowIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Label, Radio, RadioGroup } from "react-aria-components";
 import { DAY_TRIP_KM, FILTER_FROM, PREVIEW_ROWS } from "../config";
-import type { Position } from "../domain/geo";
-import { distanceTo, filterSuggestions, groupByCountry, listRunning, suggest, type Suggestion } from "../domain/recommend";
+import { roundForStorage, type Position } from "../domain/geo";
+import {
+  bestRecorded, discover, filterSuggestions, groupByCountry, type Discovery, type Reason, type Suggestion,
+} from "../domain/recommend";
 import type { Qid } from "../domain/types";
 import { currentPosition, type LocationError } from "../services/device";
 import { needsCurrent, refreshCurrent } from "../services/sync";
@@ -18,16 +20,16 @@ import { paths, type DiscoverList } from "./router";
 const MAX_REASONS = 3;
 
 /**
- * An overview of running exhibitions: those that fit the visits, those nearby, then the rest.
+ * Answers "what is worth seeing next?": what fits the visits, then what is nearby. The rest is one tap away.
  * Each section only shows its start and leads to the complete list on a page of its own.
  * The data is the same for everyone; matching and distances are worked out on the device.
  */
 export function DiscoverPage({ active, list }: { active: boolean; list: DiscoverList | null }) {
-  const { t, format, library, online } = useApp();
+  const { t, format, library, online, settings, update } = useApp();
   const today = useToday();
   const stored = useLive(async () => (await db.current.get("all")) ?? null, "current");
   const { task, start } = useTask<void>();
-  const { task: location, start: locate } = useTask<Position>();
+  const { task: location, start: locate, reset: forget } = useTask<Position>();
   const refresh = () => void start(refreshCurrent);
 
   // Stays while an exhibition is open, so that "back" finds the list with its filter.
@@ -40,48 +42,50 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
     if (needsRefresh) refresh();
   }, [needsRefresh, online]);
 
-  const running = useMemo(
-    () => (stored && library ? listRunning(stored.items, library, today) : null),
-    [stored, library, today],
-  );
-  const position = location.state === "done" ? location.value : null;
-  const lists = useMemo(() => {
-    if (!running || !library) return null;
-    const distances = new Map(running.map((item) => [item.base.id, position && distanceTo(item, position)]));
-    const distance = (id: Qid) => distances.get(id) ?? Infinity;
-    const open = suggest(running, library);
-    const near = open
-      .filter(({ base }) => distance(base.id) <= DAY_TRIP_KM)
-      .sort((a, b) => distance(a.base.id) - distance(b.base.id));
-    return {
-      all: running,
-      matches: open.filter(({ reason }) => reason),
-      nearby: near,
-      others: open.filter((item) => !item.reason && !near.includes(item)),
-      distance,
-    };
-  }, [running, library, position]);
+  const exact = location.state === "done" ? location.value : null;
+  const position = exact ?? settings.location;
+  const { rememberLocation } = settings;
+  // A new position replaces the one remembered before.
+  useEffect(() => {
+    if (exact && rememberLocation) update({ location: roundForStorage(exact) });
+  }, [exact, rememberLocation]);
+  // Deleted under "More": it must not live on here either.
+  const remembered = useRef(rememberLocation);
+  useEffect(() => {
+    if (remembered.current && rememberLocation === null) forget();
+    remembered.current = rememberLocation;
+  }, [rememberLocation]);
 
-  const title = view && { matches: t.discover.matches, nearby: t.discover.near, all: t.discover.all }[view];
+  const found = useMemo(
+    () => (stored && library ? discover(stored.items, library, today, position) : null),
+    [stored, library, today, position],
+  );
   const onLocate = () => void locate(currentPosition);
+  const hasVisits = Boolean(library?.visits.length);
+  const title = view && { matches: t.discover.matches, nearby: t.discover.near, all: t.discover.all }[view];
+  const props = found && { found, location, position, rounded: !exact, onLocate };
   return (
     <>
       {view
         ? <PageHead key={view} back tone="brand" title={title!} />
-        : <PageHead key="overview" tone="brand" title={t.discover.title}><p className="lead">{t.discover.lead}</p></PageHead>}
+        : (
+          <PageHead key="overview" tone="brand" title={t.discover.title}>
+            <p className="lead">{hasVisits ? t.discover.leadForYou : t.discover.lead}</p>
+            {!position && location.state !== "running" && found && found.all.length > 0 && <LocateButton onLocate={onLocate} primary />}
+          </PageHead>
+        )}
       <div className="content">
         {task.state === "failed" && (
           <Notice tone="error" onRetry={refresh}>
             {format.error(task.error)}{stored && ` ${t.savedDataStays}`}
           </Notice>
         )}
-        {!lists && task.state !== "failed" && <Loading>{t.discover.searching}</Loading>}
-        {lists && stored && (
+        {!found && task.state !== "failed" && <Loading>{t.discover.searching}</Loading>}
+        {props && stored && (
           <>
-            {view ? <CompleteList key={view} list={view} lists={lists} location={location} onLocate={onLocate} />
-              : lists.all.length > 0 && <Overview lists={lists} location={location} onLocate={onLocate} />}
+            {view ? <CompleteList key={view} list={view} {...props} /> : props.found.all.length > 0 && <Overview {...props} />}
             <SourceFoot updatedAt={stored.fetchedAt} running={task.state === "running"} onReload={refresh}>
-              <p>{stored.items.length > 0 ? t.discover.coverage(stored.items.length) : t.discover.none}</p>
+              <p>{props.found.all.length > 0 ? t.discover.coverage(props.found.all.length) : t.discover.none}</p>
             </SourceFoot>
           </>
         )}
@@ -90,73 +94,104 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
   );
 }
 
-interface Lists extends Record<DiscoverList | "others", Suggestion[]> {
-  /** In km; infinite if unknown. */
-  distance: (id: Qid) => number;
-}
-
 interface ViewProps {
-  lists: Lists;
+  found: Discovery;
   location: Task<Position>;
+  /** Just found, or remembered from last time. */
+  position: Position | null;
+  /** A remembered position is only good for whole kilometres. */
+  rounded: boolean;
   onLocate: () => void;
 }
 
-function Overview({ lists, location, onLocate }: ViewProps) {
-  const { t, library } = useApp();
-  const { all, matches, nearby, others, distance } = lists;
-  const allWorthwhile = others.length > preview(others).length || all.length >= FILTER_FROM;
+function Overview({ found, location, position, rounded, onLocate }: ViewProps) {
+  const { t, library, settings } = useApp();
+  const { all, matches, nearby, fresh } = found;
+  const hasVisits = Boolean(library?.visits.length);
 
-  // The button is gone once the location is known, so the focus moves to the result.
+  // One place is kept for something new.
+  const best = preview(matches, fresh ? PREVIEW_ROWS - 1 : PREVIEW_ROWS);
+  const forYou = fresh ? [...best, fresh] : best;
+  // What is recommended above is not repeated here, but is part of the complete list.
+  const near = preview(nearby.filter((item) => !forYou.includes(item)));
+  const rowProps = { found, rounded };
+
+  // The button is gone once the location is known, so the focus moves to what comes next.
+  const question = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLElement>(null);
   const located = location.state === "done";
   const wasLocated = useRef(located);
   useEffect(() => {
-    if (located && !wasLocated.current) result.current?.focus({ preventScroll: true });
+    if (located && !wasLocated.current) (question.current ?? result.current)?.focus({ preventScroll: true });
     wasLocated.current = located;
   }, [located]);
+  // The answer is confirmed in place, until the page is opened anew.
+  const [asking, setAsking] = useState(settings.rememberLocation === null);
+  useEffect(() => {
+    if (settings.rememberLocation === null) setAsking(true);
+  }, [settings.rememberLocation]);
 
   const matching = (
     <section key="matches">
-      <SectionTitle count={matches.length}>{t.discover.matches}</SectionTitle>
-      {matches.length > 0 ? <Preview list="matches" items={matches} distance={distance} /> : <NoMatches />}
+      <SectionTitle>{t.discover.matches}</SectionTitle>
+      {matches.length === 0 && <NoMatches />}
+      {forYou.length > 0 && <Rows items={forYou} {...rowProps} />}
+      {best.length < matches.length && <ShowAll list="matches" count={matches.length} title={t.discover.matches} />}
     </section>
   );
-  // Without visits there is nothing to match yet, so the exhibitions come before the explanation.
-  const hasVisits = Boolean(library?.visits.length);
   return (
     <>
+      <LocationState location={location} />
+      {location.state === "done" && asking && <div className="result" ref={question} tabIndex={-1}><AskToRemember position={location.value} /></div>}
       {hasVisits && matching}
-      <section className="result" ref={result} tabIndex={-1}>
-        <SectionTitle count={nearby.length}>{t.discover.near}</SectionTitle>
-        <Locate location={location} onLocate={onLocate}>
-          {nearby.length > 0 ? <Preview list="nearby" items={nearby} distance={distance} /> : <NoneNear />}
-        </Locate>
-      </section>
-      {(others.length > 0 || allWorthwhile) && (
+      {position && (
+        <section className="result" ref={result} tabIndex={-1}>
+          <SectionTitle count={nearby.length}>{t.discover.near}</SectionTitle>
+          {nearby.length === 0 && <NoneNear />}
+          {near.length > 0 && <Rows items={near} {...rowProps} />}
+          {near.length < nearby.length && <ShowAll list="nearby" count={nearby.length} title={t.discover.near} />}
+          {rounded && <div className="actions"><Button className="button small" onPress={onLocate}>{t.discover.updateLocation}</Button></div>}
+        </section>
+      )}
+      {matches.length + nearby.length === 0 && (
         <section>
-          <SectionTitle>{t.discover.others}</SectionTitle>
-          {others.length > 0 && <Rows items={preview(others)} distance={distance} />}
-          {allWorthwhile && <ShowAll list="all" count={all.length} title={t.discover.all} />}
+          <SectionTitle>{t.discover.bestRecorded}</SectionTitle>
+          <Rows items={bestRecorded(all, PREVIEW_ROWS)} {...rowProps} />
         </section>
       )}
       {!hasVisits && matching}
+      <section>
+        <SectionTitle>{t.discover.all}</SectionTitle>
+        <ShowAll list="all" count={all.length} title={t.discover.all} />
+      </section>
     </>
   );
 }
 
 /** One or two more take no more space than the link would. */
-const preview = (items: Suggestion[]) => (items.length - PREVIEW_ROWS <= 2 ? items : items.slice(0, PREVIEW_ROWS));
+const preview = (items: Suggestion[], rows = PREVIEW_ROWS) => (items.length - rows <= 2 ? items : items.slice(0, rows));
 
-function Preview({ list, items, distance }: { list: "matches" | "nearby"; items: Suggestion[]; distance: Lists["distance"] }) {
-  const { t } = useApp();
-  const shown = preview(items);
+/** Comes only after the location was of use, so that the answer is an informed one. */
+function AskToRemember({ position }: { position: Position }) {
+  const { t, settings, update } = useApp();
+  const text = t.discover.remember;
+  const answer = useRef<HTMLParagraphElement>(null);
+  const { rememberLocation } = settings;
+  useEffect(() => {
+    if (rememberLocation !== null) answer.current?.focus({ preventScroll: true });
+  }, [rememberLocation]);
+  if (rememberLocation !== null) {
+    return <p className="muted" ref={answer} tabIndex={-1}>{rememberLocation ? text.yesDone : text.noDone}</p>;
+  }
   return (
-    <>
-      <Rows items={shown} distance={distance} />
-      {shown.length < items.length && (
-        <ShowAll list={list} count={items.length} title={list === "matches" ? t.discover.matches : t.discover.near} />
-      )}
-    </>
+    <div className="ask" role="group" aria-label={text.title}>
+      <h3>{text.title}</h3>
+      <p>{text.text}</p>
+      <div className="actions">
+        <Button className="button small" onPress={() => update({ rememberLocation: true, location: roundForStorage(position) })}>{text.yes}</Button>
+        <Button className="button small" onPress={() => update({ rememberLocation: false })}>{text.no}</Button>
+      </div>
+    </div>
   );
 }
 
@@ -172,7 +207,7 @@ function ShowAll({ list, count, title }: { list: DiscoverList; count: number; ti
 }
 
 /** Everything at once: the data is already here, and a filter is quicker than opening a list bit by bit. */
-function CompleteList({ list, lists, location, onLocate }: ViewProps & { list: DiscoverList }) {
+function CompleteList({ list, found: lists, location, position, rounded, onLocate }: ViewProps & { list: DiscoverList }) {
   const { t, lang, format } = useApp();
   const [filter, setFilter] = useState("");
   const [order, setOrder] = useState<"end" | "country">("end");
@@ -201,70 +236,98 @@ function CompleteList({ list, lists, location, onLocate }: ViewProps & { list: D
       <p className={found.length > 0 ? "visually-hidden" : undefined} role="status">
         {filter.trim() && (found.length > 0 ? t.nearby.count(found.length) : t.exhibitions.noMatch)}
       </p>
-      {found.length > 0 && (order === "end" ? <Rows items={found} distance={lists.distance} /> : (
+      {found.length > 0 && (order === "end" ? <Rows items={found} found={lists} rounded={rounded} /> : (
         groupByCountry(found, (a, b) => collator.compare(format.name(a), format.name(b))).map(({ country, items: there }) => (
           <section key={country?.id ?? "none"}>
             <SectionTitle count={there.length}>{country ? format.name(country) : t.common.unknownVenue}</SectionTitle>
-            <Rows items={there} distance={lists.distance} grouped />
+            <Rows items={there} found={lists} rounded={rounded} grouped />
           </section>
         ))
       ))}
     </>
   );
-  if (list === "nearby") {
-    return <Locate location={location} onLocate={onLocate}>{items.length > 0 ? content : <NoneNear />}</Locate>;
+  if (list === "nearby" && !position) {
+    return (
+      <>
+        <LocationState location={location} />
+        {location.state !== "running" && <LocateButton onLocate={onLocate} />}
+      </>
+    );
   }
-  return list === "matches" && items.length === 0 ? <NoMatches /> : content;
+  if (items.length > 0) return content;
+  return list === "nearby" ? <NoneNear /> : list === "matches" ? <NoMatches /> : null;
 }
 
-function Rows({ items, distance, grouped }: {
+function Rows({ items, found, rounded, grouped }: {
   items: Suggestion[];
-  distance: Lists["distance"];
+  found: Discovery;
+  rounded: boolean;
   /** Below the country's name, which is then not repeated. */
   grouped?: boolean;
 }) {
-  const { t, format } = useApp();
+  const { t, format, library } = useApp();
   const byId = new Map(items.map((item) => [item.base.id, item]));
-  const reasonText = ({ reason }: Suggestion) => {
-    if (!reason) return null;
-    if (reason.kind === "museum") return t.discover.museum;
-    const more = reason.items.length - MAX_REASONS;
-    return (
-      <>
-        {reason.kind === "known" ? t.exhibition.known : t.discover.subject}:{" "}
-        <strong>{format.names(reason.items.slice(0, MAX_REASONS))}{more > 0 && ` +${more}`}</strong>
-      </>
-    );
+  const distance = (id: Qid) => {
+    const km = found.distance(id);
+    return km === null ? null : <strong className="distance">{format.distance(rounded ? Math.max(1, Math.round(km)) : km)}</strong>;
   };
   return (
     <ExhibitionRows
       items={items.map(({ base }) => base)}
       step={Infinity}
-      country={({ id, venues }) => grouped ? null
+      // Nobody needs to be told where a museum is that they have been to.
+      country={({ id, venues }) => grouped || byId.get(id)?.atKnownMuseum ? null
         : format.names((byId.get(id)?.countries ?? []).filter((country) => !venues.some((venue) => venue.id === country.id)))}
-      reason={({ id }) => reasonText(byId.get(id)!)}
-      end={({ id }) => Number.isFinite(distance(id)) && <strong className="distance">{format.distance(distance(id))}</strong>}
+      // Left out next to a reason, which says more, and for visited exhibitions, where it is obvious.
+      venueNote={({ id }) => {
+        const item = byId.get(id);
+        const visited = library?.visits.some(({ exhibitionId }) => exhibitionId === id);
+        return item?.atKnownMuseum && !item.reason && !visited ? t.discover.museum : null;
+      }}
+      reason={({ id }) => {
+        const reason = byId.get(id)?.reason;
+        return id === found.fresh?.base.id ? <strong>{t.discover.fresh}</strong> : reason && <ReasonText reason={reason} />;
+      }}
+      end={({ id }) => distance(id)}
     />
   );
 }
 
-/** Asks for the location first, then shows what depends on it. */
-function Locate({ location, onLocate, children }: Omit<ViewProps, "lists"> & { children: ReactNode }) {
+/** Stands for the name until the sentence is built, because its place differs between languages. */
+const MARK = "\u0001";
+
+function ReasonText({ reason }: { reason: Reason }) {
+  const { t, format, library } = useApp();
+  if (!library) return null;
+  const more = reason.kind === "company" ? 0 : reason.items.length - MAX_REASONS;
+  const names = reason.kind === "company" ? format.name(reason.artist)
+    : format.names(reason.items.slice(0, MAX_REASONS)) + (more > 0 ? ` +${more}` : "");
+  const sentence = reason.kind === "company" ? t.discover.company(MARK, format.name(reason.with), reason.shows)
+    : t.discover[reason.kind](MARK, format.shortTitle(reason.visit, library));
+  const [before, after] = sentence.split(MARK);
+  return <>{before}<strong>{names}</strong>{after}</>;
+}
+
+function LocateButton({ onLocate, primary }: { onLocate: () => void; primary?: boolean }) {
   const { t } = useApp();
-  if (location.state === "done") return children;
-  if (location.state === "running") return <Loading>{t.discover.locating}</Loading>;
   return (
     <>
-      {location.state === "failed" && <Notice tone="error">{t.nearby[location.error as LocationError]}</Notice>}
-      <div className="actions">
-        <Button className="button" onPress={onLocate}>
-          <NavigationArrowIcon size={20} weight="fill" aria-hidden="true" /> {t.nearby.use}
-        </Button>
-        {location.state === "failed" && (
-          <a className="button" href={paths.exhibitions} data-focus="search">{t.search.findExhibition}</a>
-        )}
-      </div>
+      <Button className={primary ? "button primary" : "button"} onPress={onLocate}>
+        <NavigationArrowIcon size={20} weight="fill" aria-hidden="true" /> {t.nearby.use}
+      </Button>
       <p className="note">{t.discover.nearNote}</p>
+    </>
+  );
+}
+
+function LocationState({ location }: { location: Task<Position> }) {
+  const { t } = useApp();
+  if (location.state === "running") return <Loading>{t.discover.locating}</Loading>;
+  if (location.state !== "failed") return null;
+  return (
+    <>
+      <Notice tone="error">{t.nearby[location.error as LocationError]}</Notice>
+      <a className="button" href={paths.exhibitions} data-focus="search">{t.search.findExhibition}</a>
     </>
   );
 }

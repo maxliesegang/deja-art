@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { Position } from "../domain/geo";
 import { LANGUAGES, type Lang } from "../domain/types";
 import { detectLanguage } from "../i18n";
 
@@ -9,6 +10,10 @@ export interface Settings {
   lang: Lang;
   installHintDismissed: boolean;
   exportHintDismissed: boolean;
+  /** Null until asked. */
+  rememberLocation: boolean | null;
+  /** Rounded, see `roundForStorage`. Never sent anywhere. */
+  location: Position | null;
 }
 
 /** What can be changed, and is stored. */
@@ -24,6 +29,8 @@ function load(): Settings {
     lang: deviceLanguage(),
     installHintDismissed: false,
     exportHintDismissed: false,
+    rememberLocation: null,
+    location: null,
   };
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? "{}") as SettingsChange;

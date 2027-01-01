@@ -207,7 +207,8 @@ a.row, button.row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .seen > .row > .row-text { min-width: 0; }
 .seen > .row .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .soon { font-weight: 650; }
-.reason { margin-top: 4px; font-size: .95rem; }
+.venue-note { display: inline-block; color: var(--muted); }
+.reason { margin-bottom: 2px; font-size: .95rem; }
 .reason strong { font-weight: 650; }
 .row > svg:last-child:not(.check) { color: var(--muted); }
 a.row:hover .row-title, button.row:hover .row-title { text-decoration: underline; text-decoration-thickness: 1px; }
@@ -275,6 +276,8 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .option { display: grid; gap: 12px; }
 .option + .option { border-top: 1px solid var(--hair); padding-top: 18px; margin-top: 4px; }
 
+.ask { display: grid; gap: 10px; padding: 16px; background: var(--panel); border-radius: 4px; }
+.ask :focus { outline: none; }
 .notice { display: flex; gap: 12px; padding: 14px 16px; background: var(--panel); border-radius: 4px; }
 .notice.error { border: 2px solid var(--danger); }
 .notice svg { flex: none; color: var(--danger); }

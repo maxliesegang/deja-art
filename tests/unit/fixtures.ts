@@ -17,7 +17,7 @@ export const work = (id: Qid, titles: string[], creatorIds: Qid[]): Work => ({
 });
 
 export const creator = (id: Qid, ...names: string[]): Creator => ({
-  id, labels: { de: names[0] ?? "" }, searchNames: names,
+  id, labels: { de: names[0] ?? "" }, searchNames: names, movementIds: [],
 });
 
 export const visit = (id: string, exhibitionId: Qid, day: string | null): Visit => ({

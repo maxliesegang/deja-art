@@ -441,23 +441,27 @@ test("discover matches running exhibitions on the device only", async ({ page, c
   await page.goto("#/");
   await tab(page, "Entdecken");
   const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
-  await expect(section("Passt zu deinen Besuchen").getByRole("link", { name: "Besuch nachtragen" })).toBeVisible();
-  await expect(section("Weitere weltweit").getByRole("listitem")).toHaveCount(2);
+  await expect(section("Für dich").getByRole("link", { name: "Besuch nachtragen" })).toBeVisible();
+  await expect(section("Besonders gut erfasst").getByRole("listitem")).toHaveCount(2);
 
   await addVisit(page, "Q101", "2019");
   const before = wikidata.queries.length;
   await tab(page, "Entdecken");
-  const matches = section("Passt zu deinen Besuchen").getByRole("listitem");
-  await expect(matches).toHaveCount(2);
-  await expect(matches.last()).toContainText("In einem Museum, das du kennst");
+  const matches = section("Für dich").getByRole("listitem");
+  // A known museum alone is no reason.
+  await expect(matches).toHaveCount(1);
   const match = matches.first();
   await expect(match).toContainText("Neues von Zoé");
   await expect(match).toContainText("Testmuseum, Testland");
-  await expect(match).toContainText("Kennst du vermutlich schon: Zoé Prüfer");
+  await expect(match).toContainText("Zoé Prüfer kennst du aus „Licht en Test“");
 
   await page.getByRole("button", { name: "Standort verwenden" }).click();
-  await expect(section("In deiner Nähe").getByRole("link", { name: /Neues von Zoé/ })).toContainText("1,5 km");
-  await expect(section("In deiner Nähe").getByRole("listitem")).toHaveCount(1);
+  await expect(match).toContainText("1,5 km");
+  // Recommended above, so it is only part of the complete list here.
+  await expect(section("In deiner Nähe").getByRole("listitem")).toHaveCount(0);
+  await section("In deiner Nähe").getByRole("link", { name: "Alle 1 anzeigen: In deiner Nähe" }).click();
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
+  await page.goBack();
   // Neither the visits nor the location were sent anywhere.
   expect(wikidata.queries).toHaveLength(before);
   expect(wikidata.queries.join()).not.toMatch(/8\.38|49\.00|geof:distance/);
@@ -469,6 +473,38 @@ test("discover matches running exhibitions on the device only", async ({ page, c
   await expect(page.getByRole("heading", { level: 1, name: "Neues von Zoé" })).toBeVisible();
   // The menu still shows where the exhibition was opened from.
   await expect(page.getByRole("navigation").getByRole("link", { name: "Entdecken" })).toHaveAttribute("aria-current", "true");
+});
+
+test("discover remembers the location only after asking, and forgets it again", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
+  const stored = () => page.evaluate(() => localStorage.getItem("settings") ?? "");
+  const use = page.getByRole("button", { name: "Standort verwenden" });
+  const question = page.getByRole("group", { name: "Standort fürs nächste Mal merken?" });
+  await page.goto("#/discover");
+  await use.click();
+  await expect(question).toBeVisible();
+  expect(await stored()).not.toMatch(/49|8\.38/);
+
+  await question.getByRole("button", { name: "Merken" }).click();
+  await expect(page.getByText("Dein Standort ist auf diesem Gerät gemerkt.")).toBeFocused();
+  expect(JSON.parse(await stored()).location).toEqual({ lat: 49, lon: 8.38 });
+  await page.reload();
+  // Rounded, so the distance is too.
+  await expect(page.locator(".distance").first()).toHaveText("2 km");
+  await expect(use).toHaveCount(0);
+
+  await tab(page, "Mehr");
+  await page.getByRole("button", { name: "Standort löschen" }).click();
+  await expect(page.getByText("Standort gelöscht.")).toBeVisible();
+  expect(JSON.parse(await stored()).location).toBeNull();
+  await tab(page, "Entdecken");
+  await use.click();
+  await question.getByRole("button", { name: "Jedes Mal neu" }).click();
+  await page.reload();
+  await use.click();
+  await expect(page.locator(".distance").first()).toBeVisible();
+  await expect(question).toHaveCount(0);
 });
 
 test("discover leads to complete lists that can be filtered and grouped", async ({ page, wikidata }) => {

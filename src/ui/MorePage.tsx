@@ -10,7 +10,7 @@ import { LanguageChoice } from "./LanguageChoice";
 import { paths } from "./router";
 
 export function MorePage() {
-  const { t } = useApp();
+  const { t, settings, update } = useApp();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   return (
@@ -48,6 +48,17 @@ export function MorePage() {
               {t.more.clearCache}
             </Button>
           </div>
+          {settings.rememberLocation && (
+            <div className="option">
+              <p>{t.more.forgetLocationText}</p>
+              <Button className="button" onPress={() => {
+                update({ rememberLocation: null, location: null });
+                setMessage(t.more.locationForgotten);
+              }}>
+                {t.more.forgetLocation}
+              </Button>
+            </div>
+          )}
           <div className="option">
             <p>{t.more.clearAllText}</p>
             <div className="actions">
@@ -69,7 +80,10 @@ export function MorePage() {
         title={t.more.clearAllTitle}
         text={t.more.clearAllText}
         onClose={() => setConfirming(false)}
-        onConfirm={() => void clearEverything().then(() => setMessage(t.more.allCleared))}
+        onConfirm={() => void clearEverything().then(() => {
+          update({ rememberLocation: null, location: null });
+          setMessage(t.more.allCleared);
+        })}
       />
     </>
   );

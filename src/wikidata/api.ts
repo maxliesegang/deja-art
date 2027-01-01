@@ -1,6 +1,7 @@
-import { isCurrent, phaseOf } from "../domain/exhibitions";
+import { isCurrent, isTemporary, phaseOf } from "../domain/exhibitions";
 import { todayIso } from "../domain/fuzzyDate";
 import { COARSENING_ERROR_KM, coarsen, distanceKm, type Position } from "../domain/geo";
+import { isIdentifiable } from "../domain/sightings";
 import { similarity, splitQuery, type QueryParts } from "../domain/query";
 import { tokenize } from "../domain/text";
 import type {
@@ -52,6 +53,19 @@ async function fetchBases(selection: string, keep: (raw: RawExhibition) => boole
     labels: names(ex.id).labels,
     venues: venueIds.map((id) => named(id, names)),
   }));
+}
+
+async function fetchTraits(ids: Iterable<Qid>) {
+  const rows = (await Promise.all(chunk([...new Set(ids)], LABEL_CHUNK).map((part) => sparql(q.traitsQuery(part))))).flat();
+  const people = new Set<Qid>();
+  const movements = new Map<Qid, Qid[]>();
+  for (const row of rows) {
+    const id = qidOf(row, "item");
+    const movement = qidOf(row, "value");
+    if (id && row.kind?.value === "person") people.add(id);
+    if (id && movement && row.kind?.value === "movement") movements.set(id, unite([movements.get(id) ?? [], [movement]]));
+  }
+  return { people, movementsOf: (id: Qid) => movements.get(id) ?? [] };
 }
 
 async function fetchInfo(ids: Iterable<Qid>): Promise<Map<Qid, RawInfo>> {
@@ -255,7 +269,8 @@ export async function fetchNearby(position: Position, radiusKm: number, today = 
 
 /** All running exhibitions worldwide. There are few enough to compare them with the visits on the device. */
 export async function fetchCurrent(today = todayIso()): Promise<CurrentExhibition[]> {
-  const bases = await fetchBases(q.recentlyAnywhere(Number(today.slice(0, 4))), (raw) => isCurrent(raw, today));
+  const bases = await fetchBases(q.recentlyAnywhere(Number(today.slice(0, 4))), (raw) =>
+    isCurrent(raw, today) || (phaseOf(raw, today) === "upcoming" && isTemporary(raw)));
   if (bases.length === 0) return [];
   const venueIds = unite(bases.map(({ venues }) => venues.map(({ id }) => id)));
   const [connections, locations] = await Promise.all([
@@ -265,15 +280,35 @@ export async function fetchCurrent(today = todayIso()): Promise<CurrentExhibitio
   const places = locations.flat().map((row) => ({
     venue: qidOf(row, "item"), country: qidOf(row, "country"), position: parsePoint(row.location?.value),
   }));
-  const names = await fetchNames(places.flatMap(({ country }) => country ?? []));
-  return bases.map((base) => {
+  const related = bases.map((base) => {
     const own = connections.flat().filter((row) => qidOf(row, "item") === base.id);
     const ids = (kind: string) =>
       [...new Set(own.flatMap((row) => (row.kind?.value === kind ? qidOf(row, "value") ?? [] : [])))];
+    return { workIds: ids("work"), creatorIds: ids("creator"), subjectIds: ids("subject") };
+  });
+  const { people, movementsOf } = await fetchTraits(related.flatMap((of) => [...of.creatorIds, ...of.subjectIds]));
+  // Groups count as artists too; what an exhibition is about only if it is a person.
+  const artists = related.map((of) =>
+    unite([of.creatorIds, of.subjectIds.filter((id) => people.has(id))]).filter(isIdentifiable));
+  const everyone = unite(artists);
+  const [names, companyRows] = await Promise.all([
+    fetchNames([...places.flatMap(({ country }) => country ?? []), ...everyone, ...everyone.flatMap(movementsOf)]),
+    everyone.length > 0 ? sparql(q.companyQuery(everyone)) : [],
+  ]);
+  const company = companyRows.flatMap((row) => {
+    const artistId = qidOf(row, "item");
+    const withId = qidOf(row, "other");
+    return artistId && withId ? [{ artistId, withId, shows: Number(row.shows?.value ?? 0) }] : [];
+  });
+  return bases.map((base, i) => {
+    const own = artists[i]!;
     const here = places.filter(({ venue }) => base.venues.some(({ id }) => id === venue));
     return {
       base,
-      workIds: ids("work"), creatorIds: ids("creator"), subjectIds: ids("subject"),
+      ...related[i]!,
+      artists: own.map((id) => ({ ...named(id, names), movementIds: movementsOf(id) })),
+      movements: unite(own.map(movementsOf)).map((id) => named(id, names)),
+      company: company.filter(({ artistId }) => own.includes(artistId)),
       countries: unite([here.flatMap(({ country }) => country ?? [])]).map((id) => named(id, names)),
       positions: here.flatMap(({ position }) => position ?? []),
     };
@@ -308,7 +343,9 @@ export async function fetchDetails(requested: Qid[], now = new Date()): Promise<
     ...[...direct.values()].flat(),
     ...[...works.values()].flatMap((work) => work.creatorIds),
   ]);
-  const infos = await fetchInfo(bases.flatMap((ex) => [ex.id, ...ex.venueIds]));
+  const [infos, { movementsOf }] = await Promise.all([
+    fetchInfo(bases.flatMap((ex) => [ex.id, ...ex.venueIds])), fetchTraits(creatorIds),
+  ]);
   const names = await fetchNames([
     ...[...infos.values()].flatMap((info) => [...info.subjectIds, ...info.curatorIds, ...info.organizerIds]),
     ...bases.flatMap((ex) => [ex.id, ...ex.venueIds]),
@@ -352,7 +389,7 @@ export async function fetchDetails(requested: Qid[], now = new Date()): Promise<
       imageFile,
       collections: collectionIds.map((collection) => named(collection, names)),
     })),
-    creators: [...creatorIds].map((id) => ({ id, labels: names(id).labels, searchNames: names(id).all })),
+    creators: [...creatorIds].map((id) => ({ id, labels: names(id).labels, searchNames: names(id).all, movementIds: movementsOf(id) })),
   };
 }
 
