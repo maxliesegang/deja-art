@@ -88,7 +88,10 @@ export function KnownHere({ exhibition, pictures, sayNone }: {
   return (
     <section>
       <SectionTitle count={overlap.works.length}>{t.exhibition.known}</SectionTitle>
-      {known.length === 0 ? <p>{t.exhibition.knownNone}</p> : (
+      {known.length === 0 ? (
+        // Without any names or works, a comparison would claim too much.
+        <p>{exhibition.workIds.length + exhibition.creatorIds.length === 0 ? t.exhibition.noWorks : t.exhibition.knownNone}</p>
+      ) : (
         <SeenGroups items={known}>
           {(item) => "work" in item ? (
             <WorkItem

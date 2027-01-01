@@ -69,7 +69,7 @@ export function Hints() {
         <h2>{t.hints.exportTitle}</h2>
         <p>{t.hints.export}</p>
         <div className="actions">
-          <a className="button small" href={paths.history} onClick={() => update({ exportHintDismissed: true })}>
+          <a className="button small" href={paths.history} data-focus="backup" onClick={() => update({ exportHintDismissed: true })}>
             {t.hints.exportButton}
           </a>
           <Button className="button small quiet" onPress={() => update({ exportHintDismissed: true })}>

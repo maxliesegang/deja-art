@@ -123,7 +123,7 @@ export const pl: Messages = {
     museum: "znasz to miejsce",
     bestRecorded: "Najlepiej opisane",
     noVisits: "Dodaj kilka wizyt. Pojawią się tu wtedy trwające wystawy z nazwiskami, dziełami lub tematami, które już znasz.",
-    noMatches: "Żadna z trwających wystaw nie pasuje wyraźnie do twoich wizyt. Każda dodana wizyta zwiększa szanse.",
+    noMatches: "Żadna z trwających wystaw nie pasuje wyraźnie do twoich wizyt.",
     near: "Blisko ciebie",
     nearNote: "Twoja lokalizacja pozostaje na urządzeniu.",
     locating: "Ustalanie lokalizacji…",

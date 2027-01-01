@@ -116,7 +116,10 @@ function Shortcuts() {
     <>
       <a className="row" href={paths.nearby} onClick={() => nearby.locate()}>
         <NavigationArrowIcon size={24} aria-hidden="true" />
-        <span className="row-title">{t.nearby.title}</span>
+        <span className="row-text">
+          <span className="row-title">{t.nearby.title}</span>
+          <span className="muted">{t.nearby.note}</span>
+        </span>
         <CaretRightIcon size={20} aria-hidden="true" />
       </a>
       <RecentCities to={paths.place} />
@@ -147,7 +150,7 @@ function Results({ query, results, collect, onRetry }: { query: string; results:
   const exhibitions = collect ? results.exhibitions.filter((item) => mayHaveOpened(item, today)) : results.exhibitions;
   const to = collect ? paths.collectAt : paths.place;
   const rows = (items: ExhibitionBase[]) => (collect ? <CollectRows exhibitions={items} ranked /> : <ExhibitionRows items={items} />);
-  const ranked = rankMatches(exhibitions, query);
+  const ranked = rankMatches(exhibitions, query, today);
   const { direct, other } = similar ? { direct: [...ranked.direct, ...ranked.other], other: [] } : ranked;
   const nothing = cities.length + museums.length + exhibitions.length === 0;
   return (

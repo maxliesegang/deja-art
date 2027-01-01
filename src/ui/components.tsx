@@ -99,13 +99,16 @@ export function VisitLinks({ visits }: { visits: Visit[] }) {
       {visits.map((visit) => {
         const { title, venue, date: written } = format.visit(visit, library);
         const date = visit.date.value === today ? t.common.today : written;
+        // A forgotten date answers little, so the museum leads and the period follows.
+        const forgotten = visit.date.value === null && venue;
         return (
           <li key={visit.id}>
             <a className="row" href={paths.exhibition(visit.exhibitionId)}>
               <Sticker id={visit.exhibitionId} date={visit.date} />
               <span className="row-text">
-                <span className="row-title">{format.list([date, venue])}</span>
+                <span className="row-title">{forgotten ? venue : format.list([date, venue])}</span>
                 <span>{title}</span>
+                {forgotten && <span className="muted">{date}</span>}
               </span>
               <CaretRightIcon size={20} aria-hidden="true" />
             </a>

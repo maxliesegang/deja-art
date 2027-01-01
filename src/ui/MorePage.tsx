@@ -38,7 +38,6 @@ export function MorePage() {
         <section>
           <h2>{t.more.storage}</h2>
           <div className="option">
-            <p>{t.more.clearCacheText}</p>
             <Button className="button" onPress={() =>
               void clearCache().then(() => {
                 setMessage(t.more.cacheCleared);
@@ -47,24 +46,25 @@ export function MorePage() {
               })}>
               {t.more.clearCache}
             </Button>
+            <p className="note">{t.more.clearCacheText}</p>
           </div>
           {settings.rememberLocation && (
             <div className="option">
-              <p>{t.more.forgetLocationText}</p>
               <Button className="button" onPress={() => {
                 update({ rememberLocation: null, location: null });
                 setMessage(t.more.locationForgotten);
               }}>
                 {t.more.forgetLocation}
               </Button>
+              <p className="note">{t.more.forgetLocationText}</p>
             </div>
           )}
           <div className="option">
-            <p>{t.more.clearAllText}</p>
             <div className="actions">
               <Button className="button danger" onPress={() => setConfirming(true)}>{t.more.clearAll}</Button>
-              <a href={paths.history}>{t.hints.exportButton}</a>
+              <a href={paths.history} data-focus="backup">{t.hints.exportButton}</a>
             </div>
+            <p className="note">{t.more.clearAllText}</p>
           </div>
           {message && <Notice>{message}</Notice>}
         </section>

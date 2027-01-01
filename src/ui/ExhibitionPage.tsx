@@ -94,8 +94,9 @@ export function ExhibitionPage({ id }: { id: Qid }) {
   const description = usefulDescription(extra?.info.descriptions[lang], [exhibition, ...exhibition.venues, ...organizers].map(format.name));
   // Decided by what is recorded, not by what has loaded, so the layout does not switch later.
   const asGallery = works.filter(({ imageFile }) => imageFile).length * MIN_PICTURE_SHARE >= works.length;
+  // An artist who is also the subject is already listed among the names.
   const facts = [
-    { label: t.exhibition.subjects, text: format.names(extra?.subjects ?? []) },
+    { label: t.exhibition.subjects, text: format.names((extra?.subjects ?? []).filter(({ id }) => !creators.has(id))) },
     { label: t.exhibition.curators, text: format.names(extra?.curators ?? []) },
   ];
   // Wikidata has no order of its own. By name, an artist's works hang together and a label is quick to find.

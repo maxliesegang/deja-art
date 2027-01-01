@@ -105,9 +105,9 @@ export function organizersToShow({ venues, extra }: Pick<Exhibition, "venues" | 
   return organizers.every(isVenue) ? [] : [...organizers].sort((a, b) => Number(isVenue(b)) - Number(isVenue(a)));
 }
 
-/** Hits in title or venue first, then those only connected to the words; both newest first. */
-export function rankMatches<T extends ExhibitionBase>(exhibitions: T[], input: string): { direct: T[]; other: T[] } {
-  const sorted = [...exhibitions].sort((a, b) => compareNewestFirst(a.start, b.start));
+/** Hits in title or venue first, then those only connected to the words; both in the order of `groupByPhase`. */
+export function rankMatches<T extends ExhibitionBase>(exhibitions: T[], input: string, today: string): { direct: T[]; other: T[] } {
+  const sorted = groupByPhase(exhibitions, today).flatMap(({ items }) => items);
   const direct = filterExhibitions(sorted, input);
   const found = new Set(direct);
   return { direct, other: sorted.filter((exhibition) => !found.has(exhibition)) };

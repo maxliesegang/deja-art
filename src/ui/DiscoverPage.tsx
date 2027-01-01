@@ -96,7 +96,9 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
           <>
             {view ? <CompleteList key={view} list={view} {...props} /> : props.found.all.length > 0 && <Overview {...props} />}
             <SourceFoot updatedAt={stored.fetchedAt} running={task.state === "running"} onReload={refresh}>
-              <p>{props.found.all.length > 0 ? t.discover.coverage(props.found.all.length) : t.discover.none}</p>
+              {(view || props.found.all.length === 0) && (
+                <p>{props.found.all.length > 0 ? t.discover.coverage(props.found.all.length) : t.discover.none}</p>
+              )}
             </SourceFoot>
           </>
         )}
@@ -179,6 +181,7 @@ function Overview({ found, preparing, location, position, rounded, onLocate }: V
       {!hasVisits && matching}
       <section>
         <SectionTitle>{t.discover.all}</SectionTitle>
+        <p className="muted">{t.discover.coverage(all.length)}</p>
         <ShowAll list="all" count={all.length} title={t.discover.all} />
       </section>
     </>

@@ -268,14 +268,16 @@ it("shows a description only if it says something new", () => {
   expect(usefulDescription(text, ["Titel", zkm])).toBe(text);
 });
 
-it("lists hits in the title before merely related ones, newest first", () => {
+it("lists hits in the title before merely related ones, running first", () => {
   const list = [
     exhibition("Q1", { labels: { de: "Etwas anderes" }, start: date("2024") }),
     exhibition("Q2", { labels: { de: "Monet früh" }, start: date("2001") }),
     exhibition("Q3", { labels: { fr: "Monet" }, start: date("2020") }),
+    exhibition("Q4", { labels: { de: "Monet bald" }, start: date("2027-03-01"), end: date("2027-05-01") }),
+    exhibition("Q5", { labels: { de: "Monet jetzt" }, start: date("2026-05-01"), end: date("2026-07-01") }),
   ];
-  const { direct, other } = rankMatches(list, "monet");
-  expect(direct.map(({ id }) => id)).toEqual(["Q3", "Q2"]);
+  const { direct, other } = rankMatches(list, "monet", "2026-06-15");
+  expect(direct.map(({ id }) => id)).toEqual(["Q5", "Q4", "Q3", "Q2"]);
   expect(other.map(({ id }) => id)).toEqual(["Q1"]);
 });
 

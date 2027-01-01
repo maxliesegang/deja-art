@@ -90,6 +90,8 @@ export function App() {
     }
     if (position === 0 || !main.current) {
       scrollTo(0, 0);
+      // Below all visits, where nobody would look for it.
+      if (followed?.focus === "backup") main.current?.querySelector<HTMLElement>("[data-backup]")?.focus();
       return;
     }
     restoring.current = true;

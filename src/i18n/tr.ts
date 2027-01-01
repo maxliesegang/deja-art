@@ -120,7 +120,7 @@ export const tr: Messages = {
     museum: "burayı biliyorsun",
     bestRecorded: "En ayrıntılı kayıtlar",
     noVisits: "Birkaç ziyaret ekle. Sonra burada, zaten bildiğin isimlerin, eserlerin veya konuların yer aldığı açık sergileri bulursun.",
-    noMatches: "Şu anda ziyaretlerine belirgin biçimde uyan bir sergi yok. Eklediğin her ziyaretle şansın artar.",
+    noMatches: "Şu anda ziyaretlerine belirgin biçimde uyan bir sergi yok.",
     near: "Yakınında",
     nearNote: "Konumun cihazında kalır.",
     locating: "Konumun belirleniyor…",

@@ -382,7 +382,7 @@ test("nearby search sends only a rounded position", async ({ page, context, wiki
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
   await page.goto("#/");
-  await expect(page.getByText("nur auf etwa 10 km gerundet")).toBeVisible();
+  await expect(page.getByText("nur auf etwa 10 km gerundet").filter({ visible: true })).toBeVisible();
   expect(wikidata.queries).toEqual([]);
   await page.getByRole("link", { name: "In meiner Nähe" }).click();
   const running = page.locator("section").filter({ has: page.getByRole("heading", { name: "Läuft gerade 1" }) });
@@ -861,4 +861,25 @@ test("the date of a visit is never invented, and the dialog keeps its size", asy
   await expect(dialog.getByRole("textbox", { name: "Jahr" })).toHaveValue("2018");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.locator(".own-visits")).toContainText("Oktober 2018");
+});
+
+test("a forgotten date lets the museum lead", async ({ page }) => {
+  await page.goto("#/exhibitions/Q101");
+  await page.getByRole("button", { name: "Da war ich", exact: true }).click();
+  await page.getByText("Weiß ich nicht mehr").first().click();
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(savedVisit(page)).toBeVisible();
+  await searchFor(page, "Blaues Quadrat");
+  const visit = page.getByRole("link", { name: /Licht en Test/ });
+  await expect(visit.locator(".row-title")).toHaveText("Zweites Haus");
+  await expect(visit.locator(".muted")).toHaveText("Laufzeit: Jan.–Juni 2019");
+});
+
+test("the way to the export ends at the export, not above the visits", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 480 });
+  for (const [id, year] of [["Q100", "2021"], ["Q101", "2019"], ["Q102", "2018"]] as const) await addVisit(page, id, year);
+  await tab(page, "Mehr");
+  await page.getByRole("link", { name: "Zum Export" }).click();
+  await expect(page.getByRole("heading", { name: "Sichern und übertragen" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Exportieren" })).toBeInViewport();
 });

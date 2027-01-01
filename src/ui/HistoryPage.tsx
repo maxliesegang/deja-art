@@ -76,7 +76,7 @@ export function HistoryPage() {
         )}
 
         {library && (
-          <section>
+          <section className="result" data-backup tabIndex={-1}>
             <SectionTitle>{t.history.backup}</SectionTitle>
             <p>{t.history.backupText}</p>
             <div className="actions">

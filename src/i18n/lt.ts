@@ -127,7 +127,7 @@ export const lt: Messages = {
     museum: "šią vietą pažįsti",
     bestRecorded: "Išsamiausiai aprašytos",
     noVisits: "Pridėk kelis apsilankymus. Tada čia matysi vykstančias parodas su vardais, kūriniais ar temomis, kuriuos jau pažįsti.",
-    noMatches: "Dabar nevyksta nieko, kas aiškiai tiktų prie tavo apsilankymų. Su kiekvienu nauju apsilankymu tikimybė didėja.",
+    noMatches: "Dabar nevyksta nieko, kas aiškiai tiktų prie tavo apsilankymų.",
     near: "Netoli tavęs",
     nearNote: "Tavo buvimo vieta lieka įrenginyje.",
     locating: "Nustatoma buvimo vieta…",

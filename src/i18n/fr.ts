@@ -121,7 +121,7 @@ export const fr: Messages = {
     museum: "vous connaissez",
     bestRecorded: "Les mieux documentées",
     noVisits: "Ajoutez quelques visites. Vous trouverez alors ici des expositions en cours avec des noms, des œuvres ou des thèmes que vous connaissez déjà.",
-    noMatches: "Aucune exposition en cours n’a de lien évident avec vos visites. Les chances augmentent à chaque visite ajoutée.",
+    noMatches: "Aucune exposition en cours n’a de lien évident avec vos visites.",
     near: "Près de vous",
     nearNote: "Votre position reste sur votre appareil.",
     locating: "Recherche de votre position…",

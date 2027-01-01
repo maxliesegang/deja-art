@@ -120,7 +120,7 @@ export const es: Messages = {
     museum: "ya lo conoces",
     bestRecorded: "Las mejor documentadas",
     noVisits: "Añade algunas visitas. Aquí encontrarás entonces exposiciones en curso con nombres, obras o temas que ya conoces.",
-    noMatches: "Ninguna exposición en curso tiene una relación clara con tus visitas. Las posibilidades aumentan con cada visita que añades.",
+    noMatches: "Ninguna exposición en curso tiene una relación clara con tus visitas.",
     near: "Cerca de ti",
     nearNote: "Tu ubicación se queda en tu dispositivo.",
     locating: "Buscando tu ubicación…",
