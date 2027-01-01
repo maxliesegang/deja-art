@@ -67,6 +67,7 @@ export const ru: Messages = {
   },
   exhibitions: {
     title: "Найти выставку",
+    titleFor: (query) => `Найти выставку: «${query}»`,
     list: "Выставки",
     field: "Название, имя, музей или город",
     search: "Искать",

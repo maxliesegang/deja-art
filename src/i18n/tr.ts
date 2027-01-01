@@ -65,6 +65,7 @@ export const tr: Messages = {
   },
   exhibitions: {
     title: "Sergi bul",
+    titleFor: (query) => `Sergi bul: “${query}”`,
     list: "Sergiler",
     field: "Başlık, isim, müze veya şehir",
     search: "Ara",

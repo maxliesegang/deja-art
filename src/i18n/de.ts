@@ -68,6 +68,8 @@ export const de = {
   },
   exhibitions: {
     title: "Ausstellung finden",
+    /** Takes what was typed on the start page along. */
+    titleFor: (query: string) => `Ausstellung finden: „${query}“`,
     list: "Ausstellungen",
     field: "Titel, Name, Museum oder Stadt",
     search: "Suchen",

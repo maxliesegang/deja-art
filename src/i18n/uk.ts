@@ -70,6 +70,7 @@ export const uk: Messages = {
   },
   exhibitions: {
     title: "Знайти виставку",
+    titleFor: (query) => `Знайти виставку: «${query}»`,
     list: "Виставки",
     field: "Назва, ім’я, музей або місто",
     search: "Шукати",

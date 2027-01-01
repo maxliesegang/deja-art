@@ -1,5 +1,5 @@
 import { CaretRightIcon, MagnifyingGlassIcon, NavigationArrowIcon } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { MAX_RECENT_CITIES } from "../config";
 import { rankMatches } from "../domain/exhibitions";
@@ -11,7 +11,10 @@ import { ExhibitionRows } from "./ExhibitionList";
 import { useLive, useTask } from "./hooks";
 import { paths } from "./router";
 
-export function ExhibitionsPage() {
+export function ExhibitionsPage({ asked }: {
+  /** A search brought along from the start page; a new object starts it again. */
+  asked: { query: string } | null;
+}) {
   const { t, lang, format } = useApp();
   const [input, setInput] = useState("");
   const [searched, setSearched] = useState("");
@@ -22,6 +25,11 @@ export function ExhibitionsPage() {
     setSearched(query);
     void start(() => searchEverything(query, lang));
   };
+  useEffect(() => {
+    if (!asked) return;
+    setInput(asked.query);
+    run(asked.query);
+  }, [asked]);
   const submit = () => {
     const field = finder.current?.querySelector("input");
     if (!input.trim()) return field?.focus();

@@ -1,5 +1,5 @@
 import { CompassIcon, DotsThreeCircleIcon, HouseIcon, TicketIcon } from "@phosphor-icons/react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { I18nProvider } from "react-aria-components";
 import { APP_NAME } from "../config";
 import { directionOf } from "../domain/locale";
@@ -56,6 +56,7 @@ export function App() {
   const hash = useHash();
   const route = parseRoute(hash);
   const t = messages[settings.lang];
+  const [asked, setAsked] = useState<{ query: string } | null>(null);
   const main = useRef<HTMLElement>(null);
   const previous = useRef(hash);
   const restoring = useRef(false);
@@ -130,8 +131,8 @@ export function App() {
         {!online && <p className="offline" role="status">{t.common.offline}</p>}
         <main ref={main}>
           {/* These stay mounted, so input and results survive a look at an exhibition. */}
-          <div hidden={route.page !== "home"}><HomePage /></div>
-          <div hidden={route.page !== "exhibitions"}><ExhibitionsPage /></div>
+          <div hidden={route.page !== "home"}><HomePage onFindExhibition={(query) => setAsked({ query })} /></div>
+          <div hidden={route.page !== "exhibitions"}><ExhibitionsPage asked={asked} /></div>
           <div hidden={route.page !== "discover"}><DiscoverPage active={route.page === "discover"} list={route.page === "discover" ? route.list : null} /></div>
           {route.page === "nearby" && <div><NearbyPage /></div>}
           {route.page === "exhibition" && <div key={route.id}><ExhibitionPage id={route.id} /></div>}

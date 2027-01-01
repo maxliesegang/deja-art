@@ -70,6 +70,7 @@ export const lt: Messages = {
   },
   exhibitions: {
     title: "Rasti parodą",
+    titleFor: (query) => `Rasti parodą: „${query}“`,
     list: "Parodos",
     field: "Pavadinimas, vardas, muziejus ar miestas",
     search: "Ieškoti",

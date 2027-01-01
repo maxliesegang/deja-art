@@ -66,6 +66,7 @@ export const fr: Messages = {
   },
   exhibitions: {
     title: "Trouver une exposition",
+    titleFor: (query) => `Trouver une exposition : « ${query} »`,
     list: "Expositions",
     field: "Titre, nom, musée ou ville",
     search: "Chercher",

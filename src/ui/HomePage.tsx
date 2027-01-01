@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon, NavigationArrowIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, MagnifyingGlassIcon, NavigationArrowIcon } from "@phosphor-icons/react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { APP_NAME } from "../config";
 import { MIN_QUERY_LENGTH, search, type CreatorHit } from "../domain/search";
@@ -17,9 +17,9 @@ import { EditVisit } from "./VisitDialog";
 
 /**
  * Made for standing in an exhibition: first say which one, then look up what hangs there.
- * The only text field always searches the visits, never Wikidata.
+ * The only text field always searches the visits, never Wikidata. Whoever meant an exhibition takes the text along.
  */
-export function HomePage() {
+export function HomePage({ onFindExhibition }: { onFindExhibition: (query: string) => void }) {
   const { t, library, format } = useApp();
   const [input, setInput] = useState("");
   const query = useDeferredValue(input);
@@ -55,7 +55,17 @@ export function HomePage() {
             {visited.size === 0 ? <><p>{t.home.seenText}</p><AddVisit /></> : (
               <>
                 <SearchInput big label={t.search.placeholder} value={input} onChange={setInput} />
-                {!active && <p className="muted">{t.search.ready(visited.size)}</p>}
+                {active ? (
+                  // Always in the same place, whatever is found, and above the keyboard.
+                  <a className="row" href={paths.exhibitions} onClick={() => onFindExhibition(input.trim())}>
+                    <MagnifyingGlassIcon size={24} aria-hidden="true" />
+                    <span className="row-text">
+                      <span className="row-title">{t.history.add}</span>
+                      <span className="muted">{t.exhibitions.titleFor(input.trim())}</span>
+                    </span>
+                    <CaretRightIcon size={20} aria-hidden="true" />
+                  </a>
+                ) : <p className="muted">{t.search.ready(visited.size)}</p>}
               </>
             )}
           </section>
@@ -68,13 +78,7 @@ export function HomePage() {
           </Notice>
         )}
 
-        {result && found === 0 && (
-          <div className="empty">
-            <p className="lead">{t.search.notFound}</p>
-            {/* Often it is the visit that is missing, not the work. */}
-            <AddVisit />
-          </div>
-        )}
+        {result && found === 0 && <p className="lead">{t.search.notFound}</p>}
         {result?.partial && <p className="lead">{t.search.partial}</p>}
 
         {result && result.works.length > 0 && (

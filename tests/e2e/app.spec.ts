@@ -608,11 +608,29 @@ test("the window is named after the page", async ({ page }) => {
   await expect(page).toHaveTitle("Start · Déjà Art");
 });
 
-test("a search without a result offers to add a visit", async ({ page }) => {
-  await addVisit(page, "Q100", "2021");
-  await searchFor(page, "Rembrandt");
-  await page.getByRole("link", { name: "Besuch nachtragen" }).click();
-  await expect(page.getByLabel("Titel, Name, Museum oder Stadt")).toBeFocused();
+test("a search on the start page can go on as a search for exhibitions", async ({ page }) => {
+  await addVisit(page, "Q101", "2019");
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(decodeURIComponent(request.url() + (request.postData() ?? ""))));
+  await searchFor(page, "Farbe");
+  await expect(page.getByText("In deinen Besuchen nicht gefunden.").last()).toBeVisible();
+  const onwards = page.getByRole("link", { name: "Besuch nachtragen Ausstellung finden: „Farbe“" });
+  await expect(onwards).toBeVisible();
+  // Until the link is followed, the text stays on the device.
+  expect(requests.filter((request) => request.includes("Farbe"))).toEqual([]);
+
+  await onwards.click();
+  await expect(page.getByLabel("Titel, Name, Museum oder Stadt")).toHaveValue("Farbe");
+  await expect(page.getByRole("link", { name: /Farbe im Test/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Ausstellung finden" })).toBeFocused();
+
+  await page.goBack();
+  await expect(page.getByLabel("Name oder Titel vom Schild")).toHaveValue("Farbe");
+  // Also offered next to matches, and a second search replaces the first.
+  await page.getByLabel("Name oder Titel vom Schild").fill("Quadrat");
+  await expect(page.getByRole("heading", { name: "Blaues Quadrat" })).toBeVisible();
+  await page.getByRole("link", { name: /„Quadrat“/ }).click();
+  await expect(page.getByLabel("Titel, Name, Museum oder Stadt")).toHaveValue("Quadrat");
 });
 
 test("opening a list further moves the focus to the first new entry", async ({ page, wikidata }) => {

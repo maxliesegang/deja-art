@@ -31,7 +31,7 @@ Every push to `main` is tested and published to GitHub Pages (`.github/workflows
 
 ## Decisions
 
-- **Start page for people on site:** It first asks which exhibition you are in (nearby or by name). Once checked in, it shows that exhibition with the search for works right below. A check-in is simply a visit dated today, so it ends by itself.
+- **Start page for people on site:** It first asks which exhibition you are in (nearby or by name). Once checked in, it shows that exhibition with the search for works right below. A check-in is simply a visit dated today, so it ends by itself. The text field there searches only the visits, on the device. While typing, a row right below it leads to the search for exhibitions and takes the text along, because people also type a museum or exhibition there when they want to add a visit. It stays in the same place whatever is found, and nothing is sent to Wikidata before it is tapped.
 - **Tagline:** Stands below the name on the start page until the first visit is saved, to say what the app is for. After that, the space belongs to the search.
 - **Two searches, kept apart:** The start page searches your visits, on the device only. "Find an exhibition" searches Wikidata.
 - **Nearby:** Lists running exhibitions first, then museums, because few current exhibitions are recorded with an end date.

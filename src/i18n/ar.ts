@@ -81,6 +81,7 @@ export const ar: Messages = {
   },
   exhibitions: {
     title: "البحث عن معرض",
+    titleFor: (query) => `البحث عن معرض: «${query}»`,
     list: "المعارض",
     field: "عنوان أو اسم أو متحف أو مدينة",
     search: "بحث",
