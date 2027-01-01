@@ -112,6 +112,7 @@ export const fr: Messages = {
     lead: "Les expositions en cours",
     searching: "Chargement des expositions en cours…",
     leadForYou: "Ce qui vaut la peine d’être vu ensuite",
+    matching: "Recherche d’expositions pour vous…",
     matches: "Pour vous",
     known: (names, visit) => `${names} : déjà dans « ${visit} »`,
     like: (names, visit) => `${names}, comme dans « ${visit} »`,

@@ -8,7 +8,7 @@ import {
 } from "../domain/recommend";
 import type { Qid } from "../domain/types";
 import { currentPosition, type LocationError } from "../services/device";
-import { needsCurrent, refreshCurrent } from "../services/sync";
+import { needsCurrent, refreshCurrent, syncVisited } from "../services/sync";
 import { db } from "../storage/db";
 import { Loading, Notice, PageHead, SearchInput, SectionTitle, SourceFoot } from "./components";
 import { useApp } from "./context";
@@ -42,6 +42,17 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
     if (needsRefresh) refresh();
   }, [needsRefresh, online]);
 
+  // After an update or an import, details of the visits are missing at first. Joins the loading that has already begun.
+  const { task: sync, start: startSync } = useTask<void>();
+  const missing = new Set(library?.visits.map(({ exhibitionId }) => exhibitionId)
+    .filter((id) => !library.exhibitions.get(id)?.extra)).size;
+  useEffect(() => {
+    if (active && online && missing > 0) void startSync(syncVisited);
+  }, [active, online, missing]);
+  const underway = ({ state }: Task<void>) => state === "idle" || state === "running";
+  // Without a connection, or if loading fails, what is there has to do.
+  const preparing = online && ((missing > 0 && underway(sync)) || (stored?.fetchedAt === "" && underway(task)));
+
   const exact = location.state === "done" ? location.value : null;
   const position = exact ?? settings.location;
   const { rememberLocation } = settings;
@@ -63,7 +74,7 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
   const onLocate = () => void locate(currentPosition);
   const hasVisits = Boolean(library?.visits.length);
   const title = view && { matches: t.discover.matches, nearby: t.discover.near, all: t.discover.all }[view];
-  const props = found && { found, location, position, rounded: !exact, onLocate };
+  const props = found && { found, preparing, location, position, rounded: !exact, onLocate };
   return (
     <>
       {view
@@ -96,6 +107,8 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
 
 interface ViewProps {
   found: Discovery;
+  /** Matches would be incomplete, or wrongly missing. */
+  preparing: boolean;
   location: Task<Position>;
   /** Just found, or remembered from last time. */
   position: Position | null;
@@ -104,7 +117,7 @@ interface ViewProps {
   onLocate: () => void;
 }
 
-function Overview({ found, location, position, rounded, onLocate }: ViewProps) {
+function Overview({ found, preparing, location, position, rounded, onLocate }: ViewProps) {
   const { t, library, settings } = useApp();
   const { all, matches, nearby, fresh } = found;
   const hasVisits = Boolean(library?.visits.length);
@@ -134,9 +147,13 @@ function Overview({ found, location, position, rounded, onLocate }: ViewProps) {
   const matching = (
     <section key="matches">
       <SectionTitle>{t.discover.matches}</SectionTitle>
-      {matches.length === 0 && <NoMatches />}
-      {forYou.length > 0 && <Rows items={forYou} {...rowProps} />}
-      {best.length < matches.length && <ShowAll list="matches" count={matches.length} title={t.discover.matches} />}
+      {preparing ? <Loading>{t.discover.matching}</Loading> : (
+        <>
+          {matches.length === 0 && <NoMatches />}
+          {forYou.length > 0 && <Rows items={forYou} {...rowProps} />}
+          {best.length < matches.length && <ShowAll list="matches" count={matches.length} title={t.discover.matches} />}
+        </>
+      )}
     </section>
   );
   return (
@@ -153,7 +170,7 @@ function Overview({ found, location, position, rounded, onLocate }: ViewProps) {
           {rounded && <div className="actions"><Button className="button small" onPress={onLocate}>{t.discover.updateLocation}</Button></div>}
         </section>
       )}
-      {matches.length + nearby.length === 0 && (
+      {!preparing && matches.length + nearby.length === 0 && (
         <section>
           <SectionTitle>{t.discover.bestRecorded}</SectionTitle>
           <Rows items={bestRecorded(all, PREVIEW_ROWS)} {...rowProps} />
@@ -207,7 +224,7 @@ function ShowAll({ list, count, title }: { list: DiscoverList; count: number; ti
 }
 
 /** Everything at once: the data is already here, and a filter is quicker than opening a list bit by bit. */
-function CompleteList({ list, found: lists, location, position, rounded, onLocate }: ViewProps & { list: DiscoverList }) {
+function CompleteList({ list, found: lists, preparing, location, position, rounded, onLocate }: ViewProps & { list: DiscoverList }) {
   const { t, lang, format } = useApp();
   const [filter, setFilter] = useState("");
   const [order, setOrder] = useState<"end" | "country">("end");
@@ -254,6 +271,7 @@ function CompleteList({ list, found: lists, location, position, rounded, onLocat
       </>
     );
   }
+  if (list === "matches" && preparing) return <Loading>{t.discover.matching}</Loading>;
   if (items.length > 0) return content;
   return list === "nearby" ? <NoneNear /> : list === "matches" ? <NoMatches /> : null;
 }

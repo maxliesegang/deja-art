@@ -182,7 +182,7 @@ const pictures = {
 
 /** Stands in for Wikidata and Commons, and records every host the page contacts. */
 export async function mockWikidata(context: BrowserContext) {
-  const state = { down: false, many: false, picturesDown: false, hosts: new Set<string>(), queries: [] as string[] };
+  const state = { down: false, hold: null as Promise<void> | null, many: false, picturesDown: false, hosts: new Set<string>(), queries: [] as string[] };
   context.on("request", (request) => {
     const url = new URL(request.url());
     if (url.protocol.startsWith("http")) state.hosts.add(url.host);
@@ -194,6 +194,7 @@ export async function mockWikidata(context: BrowserContext) {
       ? new URLSearchParams(request.postData() ?? "").get("query")!
       : new URL(request.url()).searchParams.get("query")!;
     state.queries.push(query);
+    await state.hold;
     await route.fulfill({
       contentType: "application/sparql-results+json",
       headers: { "access-control-allow-origin": "*" },

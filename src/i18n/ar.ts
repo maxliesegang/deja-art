@@ -127,6 +127,7 @@ export const ar: Messages = {
     lead: "معارض مفتوحة الآن",
     searching: "جارٍ تحميل المعارض الحالية…",
     leadForYou: "ما يستحق المشاهدة بعد ذلك",
+    matching: "جارٍ البحث عن معارض تناسبك…",
     matches: "لك",
     known: (names, visit) => `${names}: من معرض «${visit}» الذي زرته`,
     like: (names, visit) => `${names}، كما في «${visit}»`,

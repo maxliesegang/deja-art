@@ -116,6 +116,7 @@ export const de = {
     searching: "Laufende Ausstellungen werden geladen …",
     /** Once there are visits to recommend something from. */
     leadForYou: "Was sich für dich als Nächstes lohnt",
+    matching: "Passende Ausstellungen werden gesucht …",
     matches: "Für dich",
     /** Why something is recommended. The name comes first and is set in bold. */
     known: (names: string, visit: string) => `${names} kennst du aus „${visit}“`,

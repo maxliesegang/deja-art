@@ -115,6 +115,7 @@ export const ru: Messages = {
     lead: "Выставки, которые идут сейчас",
     searching: "Загрузка текущих выставок…",
     leadForYou: "Что стоит посмотреть дальше",
+    matching: "Поиск подходящих выставок…",
     matches: "Для тебя",
     known: (names, visit) => `${names} – уже на выставке «${visit}»`,
     like: (names, visit) => `${names}, как на выставке «${visit}»`,

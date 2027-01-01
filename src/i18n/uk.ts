@@ -118,6 +118,7 @@ export const uk: Messages = {
     lead: "Виставки, що тривають зараз",
     searching: "Завантаження поточних виставок…",
     leadForYou: "Що варто побачити далі",
+    matching: "Пошук відповідних виставок…",
     matches: "Для тебе",
     known: (names, visit) => `${names} – вже на виставці «${visit}»`,
     like: (names, visit) => `${names}, як на виставці «${visit}»`,

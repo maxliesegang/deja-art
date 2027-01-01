@@ -118,6 +118,7 @@ export const lt: Messages = {
     lead: "Dabar vykstančios parodos",
     searching: "Įkeliamos vykstančios parodos…",
     leadForYou: "Ką verta pamatyti dabar",
+    matching: "Ieškoma tinkamų parodų…",
     matches: "Tau",
     known: (names, visit) => `${names} – pažįsti iš: „${visit}“`,
     like: (names, visit) => `${names}, kaip čia: „${visit}“`,

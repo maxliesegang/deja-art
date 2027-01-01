@@ -475,6 +475,34 @@ test("discover matches running exhibitions on the device only", async ({ page, c
   await expect(page.getByRole("navigation").getByRole("link", { name: "Entdecken" })).toHaveAttribute("aria-current", "true");
 });
 
+test("discover says that it is still looking while details of the visits are missing", async ({ page, wikidata }) => {
+  await page.goto("#/discover");
+  await expect(page.getByRole("heading", { name: "Besonders gut erfasst" })).toBeVisible();
+  await addVisit(page, "Q101", "2019");
+  // As after an update of the app.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open("exhibition-visits");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const change = open.result.transaction("exhibitions", "readwrite");
+      const store = change.objectStore("exhibitions");
+      const get = store.get("Q101");
+      get.onsuccess = () => store.put({ ...get.result, extra: null, creatorIds: [], workIds: [] });
+      change.oncomplete = () => { open.result.close(); resolve(); };
+    };
+  }));
+  let release = () => {};
+  wikidata.hold = new Promise((resolve) => { release = resolve; });
+  await page.goto("#/discover");
+  await page.reload();
+  const main = page.getByRole("main");
+  await expect(main.getByText("Passende Ausstellungen werden gesucht …")).toBeVisible();
+  await expect(main.getByText("Gerade läuft nichts")).toHaveCount(0);
+  release();
+  await expect(main.getByText("Zoé Prüfer kennst du aus")).toBeVisible();
+  await expect(main.getByText("Passende Ausstellungen werden gesucht …")).toHaveCount(0);
+});
+
 test("discover remembers the location only after asking, and forgets it again", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });

@@ -111,6 +111,7 @@ export const tr: Messages = {
     lead: "Şu anda açık olan sergiler",
     searching: "Açık sergiler yükleniyor…",
     leadForYou: "Sırada görmeye değer olanlar",
+    matching: "Sana uygun sergiler aranıyor…",
     matches: "Senin için",
     known: (names, visit) => `${names}: “${visit}” sergisinden tanıyorsun`,
     like: (names, visit) => `${names}, “${visit}” sergisindeki gibi`,
