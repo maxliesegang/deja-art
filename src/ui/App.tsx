@@ -120,7 +120,11 @@ export function App() {
   // On phones the bar above the page takes the colour of the page's head, which also changes with a visit.
   useEffect(() => {
     const head = [...document.querySelectorAll<HTMLElement>(".head")].find((item) => item.offsetParent);
-    if (head) document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = getComputedStyle(head).backgroundColor;
+    if (!head) return;
+    const { backgroundColor } = getComputedStyle(head);
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = backgroundColor;
+    // Grey differs between light and dark, and has to follow a change while the app is open.
+    document.body.style.setProperty("--top", head.classList.contains("neutral") ? "var(--panel)" : backgroundColor);
   });
 
   return (

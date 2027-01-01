@@ -34,7 +34,8 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: 160px; }
 body {
   margin: 0;
-  background: var(--wall);
+  /* iOS 26 and later ignore theme-color and paint the status bar like the body. App.tsx sets --top to the head's colour. */
+  background: var(--top, var(--yellow));
   color: var(--ink);
   font: 400 1.0625rem/1.45 "Archivo Variable", system-ui, sans-serif;
   overflow-wrap: break-word;
@@ -61,7 +62,12 @@ input, select, button { font: inherit; color: inherit; }
 }
 
 /* Page frame */
-main { padding-bottom: var(--below); }
+/* Where the page reaches below the status bar, nothing may scroll through behind the clock. */
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; z-index: 4; height: env(safe-area-inset-top);
+  background: inherit; pointer-events: none;
+}
+main { background: var(--wall); padding-bottom: var(--below); }
 /* Short pages fill the screen too, so that the buttons for a visit always stay at its lower edge. */
 main > div { display: flex; flex-direction: column; min-height: calc(100dvh - var(--below)); }
 main > div > * { flex: none; }

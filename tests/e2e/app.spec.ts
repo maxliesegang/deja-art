@@ -747,6 +747,22 @@ test("the language can be changed on the start page, by keyboard too", async ({ 
   await expect(page.locator("html")).toHaveAttribute("lang", "pl");
 });
 
+test("the area behind the status bar has the colour of the page's head, in light and dark", async ({ page }) => {
+  const background = (selector: string) =>
+    page.locator(selector).filter({ visible: true }).first().evaluate((element) => getComputedStyle(element).backgroundColor);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const path of ["#/", "#/exhibitions/Q100", "#/cities/Q900"]) {
+      await page.goto(path);
+      await expect.poll(async () => await background("body") === await background(".head")).toBe(true);
+    }
+    expect(await background("main")).toBe(colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(19, 19, 19)");
+  }
+  // Without a new page in between
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(() => background("body")).toBe(await background(".head"));
+});
+
 test("the window is named after the page", async ({ page }) => {
   await page.goto("#/");
   await expect(page).toHaveTitle("Start · Déjà Art");
