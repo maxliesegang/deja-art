@@ -340,9 +340,11 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1px; }
   display: block; width: 100%; height: 52px; margin: 0; padding: 0 12px; border: 2px solid var(--line); border-radius: 4px;
   background-color: var(--wall);
 }
-/* iOS gives date fields a width of their own and centres the date. */
-.fields input[type="date"] { -webkit-appearance: none; appearance: none; text-align: start; }
-.fields input::-webkit-date-and-time-value { margin: 0; text-align: start; }
+.fields.day { grid-auto-flow: row; grid-template-columns: 3.6rem minmax(0, 1fr) 5.8rem; gap: 8px; }
+/* Otherwise every browser draws it differently. */
+.select { position: relative; }
+.select select { -webkit-appearance: none; appearance: none; padding-inline-end: 34px; text-overflow: ellipsis; }
+.select svg { position: absolute; inset-inline-end: 12px; bottom: 17px; pointer-events: none; }
 .choices { display: grid; }
 .choices .react-aria-Radio {
   display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; border-top: 1px solid var(--hair);

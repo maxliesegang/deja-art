@@ -883,3 +883,25 @@ test("the way to the export ends at the export, not above the visits", async ({ 
   await expect(page.getByRole("heading", { name: "Sichern und übertragen" })).toBeInViewport();
   await expect(page.getByRole("button", { name: "Exportieren" })).toBeInViewport();
 });
+
+test("the exact day of a past visit needs only day and month", async ({ page }) => {
+  await page.goto("#/exhibitions/Q108");
+  await page.getByRole("button", { name: "Da war ich", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator(".segments").getByText("Tag", { exact: true }).click();
+  const day = dialog.getByRole("textbox", { name: "Tag" });
+  await expect(day).toHaveValue("");
+  await day.fill("31");
+  await dialog.getByRole("combobox", { name: "Monat" }).selectOption("02");
+  await expect(dialog.getByRole("textbox", { name: "Jahr" })).toHaveValue("2019");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(day).toBeFocused();
+  await day.fill("3");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.locator(".own-visits")).toContainText("3. Februar 2019");
+  // Opens again as it was saved.
+  await page.getByRole("button", { name: /Bearbeiten/ }).click();
+  await expect(day).toHaveValue("03");
+  await expect(dialog.getByRole("combobox", { name: "Monat" })).toHaveValue("02");
+});

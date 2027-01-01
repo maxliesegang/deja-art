@@ -1,3 +1,4 @@
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { useId, useRef, useState } from "react";
 import { Button, Label, Radio, RadioGroup } from "react-aria-components";
 import { certainDate, mayBeOpen, yearOfMonth } from "../domain/exhibitions";
@@ -37,11 +38,11 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
     ? { value: today, precision: "day" } : certain;
   const { value, precision: known } = initial?.date ?? suggested;
   const base = value ?? certain.value;
-  const fallback = base === null && !over ? today : "";
+  const start = base ?? (over ? "" : today);
   const [precision, setPrecision] = useState(known);
-  const [day, setDay] = useState(base?.length === 10 ? base : over ? "" : today);
-  const [month, setMonth] = useState((base ?? fallback).slice(5, 7));
-  const [year, setYear] = useState((base ?? fallback).slice(0, 4));
+  const [day, setDay] = useState(start.slice(8));
+  const [month, setMonth] = useState(start.slice(5, 7));
+  const [year, setYear] = useState(start.slice(0, 4));
   const [ownYear, setOwnYear] = useState(Boolean(initial?.date.value));
   const venues = exhibition?.venues ?? [];
   const mustChoose = venues.length > 1;
@@ -53,7 +54,7 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
 
   const date: FuzzyDate =
     precision === "unknown" ? { value: null, precision }
-    : precision === "day" ? { value: day, precision }
+    : precision === "day" ? { value: `${year}-${month}-${day.padStart(2, "0")}`, precision }
     : precision === "month" ? { value: `${year}-${month}`, precision }
     : { value: year, precision };
 
@@ -66,7 +67,7 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
   const save = () => {
     if (!valid) {
       const fields = [...(form.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(".fields input, .fields select") ?? [])];
-      (fields.find((field) => !field.value) ?? fields.at(-1))?.focus();
+      (fields.find((field) => !field.value) ?? (precision === "day" ? fields[0] : fields.at(-1)))?.focus();
       return setError(t.visit.invalid);
     }
     if (venue === null) return setError(t.visit.chooseVenue);
@@ -85,7 +86,8 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
     const only = exhibition && yearOfMonth(exhibition, value);
     if (only && !ownYear) setYear(only);
   };
-  const years = [...new Set([exhibition?.start.value?.slice(0, 4), exhibition?.end.value?.slice(0, 4)])].filter(Boolean).join(" / ");
+  const years = [...new Set([exhibition?.start.value?.slice(0, 4), exhibition?.end.value?.slice(0, 4)])].filter(Boolean)
+    .map((item, i) => (i ? item!.slice(2) : item)).join("/");
 
   const monthName = new Intl.DateTimeFormat(localeOf(lang), { month: "long", timeZone: "UTC" });
   return (
@@ -113,16 +115,20 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
         </RadioGroup>}
 
         {!checkIn && (
-          <div className="fields">
+          <div className={`fields ${precision}`}>
             {precision === "unknown" && <p className="muted">{t.visit.noDate}</p>}
+            {/* Not a date field: its calendar opens at today, which is far from a past exhibition. */}
             {precision === "day" && (
               <div>
                 <label htmlFor={`${ids}d`}>{t.visit.day}</label>
-                <input id={`${ids}d`} type="date" max={today} value={day} onChange={(e) => setDay(e.target.value)} />
+                <input
+                  id={`${ids}d`} inputMode="numeric" autoComplete="off" maxLength={2} value={day}
+                  onChange={(e) => setDay(e.target.value.replace(/\D/g, ""))}
+                />
               </div>
             )}
-            {precision === "month" && (
-              <div>
+            {(precision === "day" || precision === "month") && (
+              <div className="select">
                 <label htmlFor={`${ids}m`}>{t.visit.month}</label>
                 <select id={`${ids}m`} value={month} onChange={(e) => chooseMonth(e.target.value)}>
                   {!month && <option value="">–</option>}
@@ -132,9 +138,10 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
                     </option>
                   ))}
                 </select>
+                <CaretDownIcon size={18} aria-hidden="true" />
               </div>
             )}
-            {(precision === "month" || precision === "year") && (
+            {precision !== "unknown" && (
               <div>
                 <label htmlFor={`${ids}y`}>{t.visit.year}</label>
                 <input
