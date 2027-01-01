@@ -163,6 +163,11 @@ export const tr: Messages = {
     organizers: "Düzenleyen:",
     about: "Sergi hakkında",
     openWikidata: "Wikidata kaydını görüntüle",
+    contribute: {
+      ask: "Daha fazlasını biliyor musun?",
+      text: "Bu bilgiler herkesin düzenleyebildiği Wikidata'dan geliyor. Sergide kimlerin yer aldığını biliyorsan adı P10661 özelliğiyle ekle. En kolayı bilgisayarda yapmak.",
+      open: "Wikidata'da tamamla",
+    },
     lastUpdated: (date) => `Son güncelleme: ${date}`,
     reload: "Yeniden yükle",
     updating: "Güncelleniyor…",

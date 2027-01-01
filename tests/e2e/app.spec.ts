@@ -88,6 +88,19 @@ test("exhibition without works says so and links to Wikidata", async ({ page }) 
   await expect(page.getByRole("link", { name: "Eintrag in Wikidata ansehen" })).toHaveAttribute("href", "https://www.wikidata.org/wiki/Q102");
 });
 
+test("a gap in the data leads to an explanation and then to the entry", async ({ page }) => {
+  await page.goto("#/exhibitions/Q102");
+  const ask = page.getByRole("button", { name: "Weißt du mehr?" });
+  await ask.click();
+  const dialog = page.getByRole("dialog", { name: "Weißt du mehr?" });
+  await expect(dialog.getByText("P10661")).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "In Wikidata ergänzen" }))
+    .toHaveAttribute("href", "https://www.wikidata.org/wiki/Q102?uselang=de");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(ask).toBeFocused();
+});
+
 test("touring exhibition asks where you were", async ({ page }) => {
   await page.goto("#/exhibitions/Q103");
   await page.getByRole("button", { name: "Da war ich", exact: true }).click();

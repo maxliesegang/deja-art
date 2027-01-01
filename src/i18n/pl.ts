@@ -166,6 +166,11 @@ export const pl: Messages = {
     organizers: "Organizacja:",
     about: "O wystawie",
     openWikidata: "Zobacz wpis w Wikidanych",
+    contribute: {
+      ask: "Wiesz więcej?",
+      text: "Te dane pochodzą z Wikidanych, które każdy może edytować. Jeśli wiesz, czyje prace pokazano, dodaj nazwisko we właściwości P10661. Najłatwiej zrobić to na komputerze.",
+      open: "Uzupełnij w Wikidanych",
+    },
     lastUpdated: (date) => `Ostatnia aktualizacja: ${date}`,
     reload: "Wczytaj ponownie",
     updating: "Aktualizowanie…",

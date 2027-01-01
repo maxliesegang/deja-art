@@ -168,6 +168,11 @@ export const it: Messages = {
     organizers: "Organizzata da",
     about: "Sulla mostra",
     openWikidata: "Vedi la voce in Wikidata",
+    contribute: {
+      ask: "Sai qualcosa in più?",
+      text: "Questi dati vengono da Wikidata, che chiunque può modificare. Se sai chi ha esposto, aggiungi il nome con la proprietà P10661. È più facile al computer.",
+      open: "Completa in Wikidata",
+    },
     lastUpdated: (date) => `Ultimo aggiornamento: ${date}`,
     reload: "Ricarica",
     updating: "Aggiornamento…",

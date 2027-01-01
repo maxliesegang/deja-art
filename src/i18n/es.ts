@@ -164,6 +164,11 @@ export const es: Messages = {
     organizers: "Organizada por",
     about: "Sobre la exposición",
     openWikidata: "Ver la ficha en Wikidata",
+    contribute: {
+      ask: "¿Sabes algo más?",
+      text: "Estos datos vienen de Wikidata, que cualquiera puede editar. Si sabes quién expuso, añade el nombre con la propiedad P10661. Es más fácil en un ordenador.",
+      open: "Completar en Wikidata",
+    },
     lastUpdated: (date) => `Última actualización: ${date}`,
     reload: "Volver a cargar",
     updating: "Actualizando…",

@@ -165,6 +165,11 @@ export const fr: Messages = {
     organizers: "Organisée par",
     about: "À propos de l’exposition",
     openWikidata: "Voir la fiche Wikidata",
+    contribute: {
+      ask: "Vous en savez plus ?",
+      text: "Ces informations viennent de Wikidata, que tout le monde peut compléter. Si vous savez qui était exposé, ajoutez le nom avec la propriété P10661. C’est plus simple sur un ordinateur.",
+      open: "Compléter dans Wikidata",
+    },
     lastUpdated: (date) => `Dernière mise à jour : ${date}`,
     reload: "Actualiser",
     updating: "Mise à jour…",

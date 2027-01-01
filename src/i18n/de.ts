@@ -171,6 +171,12 @@ export const de = {
     organizers: "Veranstaltet von",
     about: "Über die Ausstellung",
     openWikidata: "Eintrag in Wikidata ansehen",
+    /** P10661 is how the field is found in every language. */
+    contribute: {
+      ask: "Weißt du mehr?",
+      text: "Die Angaben stehen in Wikidata, und dort können alle mitschreiben. Wenn du weißt, wer ausgestellt hat, trag den Namen unter „Ausgestellter Künstler“ (P10661) ein. Am Computer geht das am einfachsten.",
+      open: "In Wikidata ergänzen",
+    },
     lastUpdated: (date: string) => `Zuletzt aktualisiert: ${date}`,
     reload: "Neu laden",
     updating: "Wird aktualisiert …",

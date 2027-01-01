@@ -170,6 +170,11 @@ export const lt: Messages = {
     organizers: "Organizatoriai:",
     about: "Apie parodą",
     openWikidata: "Peržiūrėti įrašą Vikiduomenyse",
+    contribute: {
+      ask: "Žinai daugiau?",
+      text: "Šie duomenys yra iš Vikiduomenų, kuriuos gali pildyti visi. Jei žinai, kieno darbai buvo rodomi, pridėk vardą prie savybės P10661. Lengviausia tai padaryti kompiuteriu.",
+      open: "Papildyti Vikiduomenyse",
+    },
     lastUpdated: (date) => `Paskutinį kartą atnaujinta: ${date}`,
     reload: "Įkelti iš naujo",
     updating: "Atnaujinama…",

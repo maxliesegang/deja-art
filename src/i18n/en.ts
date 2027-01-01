@@ -168,6 +168,11 @@ export const en: Messages = {
     organizers: "Organised by",
     about: "About the exhibition",
     openWikidata: "View the Wikidata entry",
+    contribute: {
+      ask: "Know more?",
+      text: "This information comes from Wikidata, which anyone can edit. If you know who was exhibited, add the name under “exhibited creator” (P10661). It is easiest on a computer.",
+      open: "Add it in Wikidata",
+    },
     lastUpdated: (date) => `Last updated: ${date}`,
     reload: "Reload",
     updating: "Updating…",

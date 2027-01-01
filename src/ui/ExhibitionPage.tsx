@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
+import { WIKIDATA_ENTITY_URL } from "../config";
 import { usefulDescription } from "../domain/description";
 import { mayBeOpen, mayHaveOpened, organizersToShow, phaseOf } from "../domain/exhibitions";
 import { isIdentifiable, sortVisits } from "../domain/sightings";
@@ -8,8 +9,8 @@ import { needsDetails, refreshExhibition, refreshThumbnails, type RefreshResult 
 import { addVisit } from "../services/visits";
 import { db } from "../storage/db";
 import {
-  About, ArtistTag, EditButton, InfoLinks, Loading, MoreList, Notice, PageHead, SectionTitle, SourceFoot, Sticker,
-  stickerColor, WorkItem,
+  About, ArtistTag, EditButton, ExternalLink, InfoLinks, Loading, MoreList, Notice, PageHead, SectionTitle, Sheet, SourceFoot,
+  Sticker, stickerColor, WorkItem,
 } from "./components";
 import { useApp } from "./context";
 import { KnownHere } from "./Encounters";
@@ -26,6 +27,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
   const [checkingIn, setCheckingIn] = useState(false);
   const today = useToday();
   const [editing, setEditing] = useState<Visit | null>(null);
+  const [contributing, setContributing] = useState(false);
   const [saved, setSaved] = useState(false);
   const ownVisits = useRef<HTMLElement>(null);
   const { task, start } = useTask<RefreshResult>();
@@ -197,7 +199,10 @@ export function ExhibitionPage({ id }: { id: Qid }) {
                 )}
               </MoreList>
             )}
-            <p className="muted">{works.length === 0 ? t.exhibition.noWorks : t.exhibition.incomplete}</p>
+            <p className="muted">
+              {works.length === 0 ? t.exhibition.noWorks : t.exhibition.incomplete}{" "}
+              <Button className="text-button" onPress={() => setContributing(true)}>{t.exhibition.contribute.ask}</Button>
+            </p>
           </section>
         )}
 
@@ -219,6 +224,12 @@ export function ExhibitionPage({ id }: { id: Qid }) {
           )}
         </div>
       )}
+      <Sheet title={t.exhibition.contribute.ask} isOpen={contributing} onClose={() => setContributing(false)}>
+        <p>{t.exhibition.contribute.text}</p>
+        <p className="links">
+          <ExternalLink href={`${WIKIDATA_ENTITY_URL}${id}?uselang=${lang}`}>{t.exhibition.contribute.open}</ExternalLink>
+        </p>
+      </Sheet>
       {editing && <EditVisit visit={editing} onClose={() => setEditing(null)} />}
       {dialog && (
         <VisitDialog
