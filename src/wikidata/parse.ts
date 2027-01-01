@@ -228,7 +228,8 @@ export interface RawPicturedWork {
 }
 
 /** Keeps the order in which the works first appear. */
-export function parsePicturedWorks(rows: Row[]): RawPicturedWork[] {
+/** `file` is empty for works without a picture. */
+export function parseArtistWorks(rows: Row[]): RawPicturedWork[] {
   const result = new Map<Qid, RawPicturedWork>();
   for (const row of rows) {
     const id = qidOf(row, "work");
@@ -239,5 +240,5 @@ export function parsePicturedWorks(rows: Row[]): RawPicturedWork[] {
     work.inception = earlier(work.inception, timeOf(row, "inception"));
     result.set(id, work);
   }
-  return [...result.values()].filter(({ file }) => file);
+  return [...result.values()];
 }

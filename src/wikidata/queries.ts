@@ -129,6 +129,20 @@ SELECT ?work ?image ?links ?inception ?inceptionPrecision WHERE {
 } ORDER BY DESC(?links) ?work`;
 };
 
+/** The best known of those without a picture. For many living artists, these are all there is. */
+export const unpicturedWorksQuery = (artist: Qid, limit: number) => {
+  const works = `{ SELECT DISTINCT ?work ?links WHERE {
+    ?work wdt:P170 wd:${artist} ; wikibase:sitelinks ?links .
+    FILTER NOT EXISTS { ?work wdt:P18 ?picture . }
+  } ORDER BY DESC(?links) ?work LIMIT ${limit} }`;
+  return `
+SELECT ?work ?links ?inception ?inceptionPrecision WHERE {
+  { ${works} }
+  UNION
+  { ${works} ${timeOf("P571", "inception", "work")} }
+} ORDER BY DESC(?links) ?work`;
+};
+
 /** `selection` is one of the blocks above and binds ?ex. Dates come in rows of their own: as OPTIONAL they take several seconds. */
 export const exhibitionsQuery = (selection: string) => `
 SELECT ?ex ?venue ?start ?startPrecision ?end ?endPrecision WHERE {

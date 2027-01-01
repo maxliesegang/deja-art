@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchCurrent, fetchDetails, fetchNearby, searchEverything } from "../../src/wikidata/api";
 import { parseRetryAfter, resetRateLimit, sparql, type Row } from "../../src/wikidata/client";
-import { parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseWorkDetails, parseWorks } from "../../src/wikidata/parse";
+import { parseExhibitions, parseInfo, parseLabels, parseArtistWorks, parsePoint, parseWorkDetails, parseWorks } from "../../src/wikidata/parse";
 import { exhibitionsQuery, labelsQuery, matching, nearbyVenuesQuery, sanitizeSearch } from "../../src/wikidata/queries";
 import { entitySearch, fullText } from "../../src/wikidata/search";
 
@@ -44,7 +44,7 @@ describe("parsing", () => {
     const rows = [{ image }, inception("1905"), inception("1903")].map((row) => ({ ex: uri("Q1"), work: uri("Q2"), ...row }));
     const expected = { inception: { value: "1903", precision: "year" } };
     expect(parseWorks(rows).works.get("Q2")).toMatchObject({ ...expected, imageFile: "A.jpg" });
-    expect(parsePicturedWorks(rows.reverse())).toMatchObject([{ ...expected, file: "A.jpg" }]);
+    expect(parseArtistWorks(rows.reverse())).toMatchObject([{ ...expected, file: "A.jpg" }]);
   });
 
   it("reads a work's details, and its size without the frame", () => {

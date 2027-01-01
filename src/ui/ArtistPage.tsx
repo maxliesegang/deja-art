@@ -5,7 +5,7 @@ import { findEncounters } from "../domain/search";
 import type { Inception, PicturedWork, Qid } from "../domain/types";
 import { needsArtist, refreshArtist, type RefreshResult } from "../services/sync";
 import { db } from "../storage/db";
-import { InfoLinks, Loading, MoreList, Notice, PageHead, SectionTitle, SourceFoot, WorkLink } from "./components";
+import { InfoLinks, Loading, MoreList, Notice, PageHead, SectionTitle, SourceFoot, WorkItem, WorkLink } from "./components";
 import { useApp } from "./context";
 import { CreditedPicture } from "./CreditedPicture";
 import { Encounters } from "./Encounters";
@@ -64,6 +64,8 @@ export function ArtistPage({ id }: { id: Qid }) {
   // Many descriptions already end in "(1853–1890)".
   const lifeInDescription = birth && description?.includes(birth) && (!death || description.includes(death));
   const exhibitions = groupByPhase(data?.exhibitions ?? [], todayIso()).flatMap(({ items }) => items);
+  const pictured = artist?.works.filter(({ picture }) => picture) ?? [];
+  const unpictured = artist?.works.filter(({ picture }) => !picture) ?? [];
   return (
     <>
       <PageHead back tone="neutral" title={named ? format.name(named) : problem ? t.search.creators : undefined}>
@@ -95,9 +97,21 @@ export function ArtistPage({ id }: { id: Qid }) {
                 <Notice onRetry={task.state === "running" ? undefined : refresh}>{t.artist.picturesFailed}</Notice>
               )}
               {artist.works.length > 0 && (
-                <MoreList className="gallery" items={artist.works} name="works" step={6}>
-                  {(work) => <PicturedItem key={work.id} work={work} />}
-                </MoreList>
+                <>
+                  {pictured.length > 0 && (
+                    <MoreList className="gallery" items={pictured} name="works" step={6}>
+                      {(work) => <PicturedItem key={work.id} work={work} />}
+                    </MoreList>
+                  )}
+                  {unpictured.length > 0 && (
+                    <>
+                      {!artist.picturesFailed && <h3>{t.artist.withoutPicture}</h3>}
+                      <MoreList className="items" items={unpictured} name="unpictured" step={10}>
+                        {(work) => <WorkItem key={work.id} work={work} creators={null} heading="h4" />}
+                      </MoreList>
+                    </>
+                  )}
+                </>
               )}
             </section>
             <section>

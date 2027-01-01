@@ -88,6 +88,9 @@ class Database extends Dexie {
         list.items = list.items.map((item) => ({ ...item, artists: [], movements: [], company: [] }));
       });
     });
+    // Works without a picture on the artist's page. Until loaded, the others stay.
+    this.version(10).upgrade((change) =>
+      change.table<Artist>("artists").toCollection().modify((artist) => { artist.fetchedAt = ""; }));
   }
 }
 

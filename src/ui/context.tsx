@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { pickLabel } from "../domain/labels";
-import type { Creator, ExhibitionBase, FuzzyDate, Inception, Labels, Lang, Named, Qid, Visit, Work } from "../domain/types";
+import type { Creator, ExhibitionBase, FuzzyDate, Inception, Labels, Lang, Named, Qid, Visit } from "../domain/types";
 import { visitWindow } from "../domain/exhibitions";
 import { formatFuzzyDate, formatMonths, todayIso } from "../domain/fuzzyDate";
 import { withoutSubtitle } from "../domain/text";
@@ -72,8 +72,8 @@ function createFormat(lang: Lang, t: Messages) {
       if (precision === "century") return t.common.century(Math.ceil(Number(value) / 100));
       return formatFuzzyDate({ value, precision }, lang);
     },
-    creators: (work: Work, all: Map<Qid, Creator> | Creator[]): string => {
-      const known = Array.isArray(all) ? all : work.creatorIds.flatMap((id) => all.get(id) ?? []);
+    creators: (ids: Qid[], all: Map<Qid, Creator> | Creator[]): string => {
+      const known = Array.isArray(all) ? all : ids.flatMap((id) => all.get(id) ?? []);
       return known.length ? list(known.map(name)) : t.common.unknownCreator;
     },
     size: ({ height, width }: { height: number; width: number }) => {

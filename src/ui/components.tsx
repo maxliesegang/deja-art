@@ -122,7 +122,7 @@ export function WorkLink({ work }: { work: Named }) {
 
 /** A work looks the same in every list. As a tile it hangs in a gallery; without a picture it becomes a wall label. */
 export function WorkItem({ work, creators, picture, collections, tile, heading: Title = "h3" }: {
-  work: Work;
+  work: Pick<Work, "id" | "labels" | "inception"> & Partial<Work>;
   /** Null if the page or card already names the artist. */
   creators: Map<Qid, Creator> | Creator[] | null;
   picture?: Picture | null;
@@ -131,13 +131,13 @@ export function WorkItem({ work, creators, picture, collections, tile, heading: 
   heading?: "h3" | "h4";
 }) {
   const { format } = useApp();
-  const details = format.list([creators && format.creators(work, creators), format.inception(work.inception)]);
+  const details = format.list([creators && format.creators(work.creatorIds ?? [], creators), format.inception(work.inception)]);
   return (
     <li className={tile ? "tile" : "work"}>
       <CreditedPicture picture={picture} alt={format.name(work)}>
         <Title><WorkLink work={work} /></Title>
         {details && <p>{details}</p>}
-        {collections && work.collections.length > 0 && <p className="muted">{format.names(work.collections)}</p>}
+        {collections && work.collections && work.collections.length > 0 && <p className="muted">{format.names(work.collections)}</p>}
       </CreditedPicture>
     </li>
   );

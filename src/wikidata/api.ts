@@ -10,7 +10,7 @@ import type {
 import { sparql } from "./client";
 import { fetchPictures } from "./commons";
 import {
-  earliestOf, emptyInfo, parseCreators, parseExhibitions, parseInfo, parseLabels, parsePicturedWorks, parsePoint, parseResolved,
+  earliestOf, parseArtistWorks, emptyInfo, parseCreators, parseExhibitions, parseInfo, parseLabels, parsePoint, parseResolved,
   parseWorkDetails, parseWorks, qidOf, type Names, type RawExhibition, type RawInfo,
 } from "./parse";
 import * as q from "./queries";
@@ -18,6 +18,7 @@ import { entitySearch, fullText } from "./search";
 
 const LABEL_CHUNK = 250;
 const MAX_PICTURED_WORKS = 24;
+const MAX_UNPICTURED_WORKS = 60;
 /** Some paintings list every object in them. */
 const MAX_DEPICTED = 8;
 
@@ -430,19 +431,20 @@ export async function fetchArtist(requested: Qid): Promise<ArtistDetails | null>
   const id = redirects.get(requested) ?? requested;
 
   const loadWorks = async () => {
-    const raw = parsePicturedWorks(await sparql(q.picturedWorksQuery(id, MAX_PICTURED_WORKS)));
+    const raw = (await Promise.all([
+      sparql(q.picturedWorksQuery(id, MAX_PICTURED_WORKS)), sparql(q.unpicturedWorksQuery(id, MAX_UNPICTURED_WORKS)),
+    ])).flatMap(parseArtistWorks);
     // A Commons outage must not take the page down.
     const [names, pictures] = await Promise.all([
       fetchNames([id, ...raw.map((work) => work.id)]),
-      fetchPictures(raw.map(({ file }) => file), 500).catch(() => null),
+      fetchPictures(raw.flatMap(({ file }) => file || []), 500).catch(() => null),
     ]);
-    const works = raw.map(({ file, ...work }) => ({
-      ...work, labels: names(work.id).labels, picture: pictures?.get(file) ?? null,
-    }));
     return {
       labels: names(id).labels,
       picturesFailed: pictures === null,
-      works: pictures ? works.filter(({ picture }) => picture) : works,
+      works: raw.map(({ file, ...work }) => ({
+        ...work, labels: names(work.id).labels, picture: pictures?.get(file) ?? null,
+      })),
     };
   };
   const [own, exhibitions, info, life, count] = await Promise.all([

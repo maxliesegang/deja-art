@@ -57,6 +57,7 @@ function answer(query: string, many: boolean): object[] {
       ? [{ work: uri("Q302"), image: file("Gr%C3%BCne%20Linie.png") }, { work: uri("Q301"), image: file("Ohne%20Lizenz.png") }]
       : [];
   }
+  if (query.includes("?work wdt:P18 ?picture")) return query.includes("wd:Q400 ") ? [{ work: uri("Q300") }] : [];
   if (query.includes('BIND("depicts"')) {
     const row = (kind: string, value: object) => ({ kind: lit(kind), value });
     return query.includes("wd:Q300 ")

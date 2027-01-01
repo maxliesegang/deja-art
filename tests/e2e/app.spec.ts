@@ -284,9 +284,12 @@ test("artist page separates own visits from the rest of the work", async ({ page
   await expect(page.getByText("geboren 1950", { exact: true })).toBeVisible();
   const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
   await expect(section("In deinen Besuchen").getByRole("heading", { name: "Blaues Quadrat" })).toBeVisible();
-  const works = section("Werke mit freiem Bild");
+  const works = section("Werke");
   await expect(works.getByText("7 Werke erfasst")).toBeVisible();
-  await expect(works.getByRole("listitem")).toHaveCount(1);
+  await expect(works.locator(".gallery").getByRole("listitem")).toHaveCount(1);
+  // Works without a picture are listed by name, also those whose file states no licence.
+  await expect(works.getByRole("heading", { name: "Ohne freies Bild" })).toBeVisible();
+  await expect(works.locator(".items").getByRole("listitem")).toHaveText([/Roter Kreis/, /Blaues Quadrat/]);
   const picture = works.getByRole("img", { name: "Grüne Linie" });
   await picture.scrollIntoViewIfNeeded();
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);

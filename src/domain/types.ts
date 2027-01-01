@@ -120,7 +120,7 @@ export interface Picture {
 
 export interface PicturedWork extends Named {
   inception: Inception;
-  /** Null only while pictures could not be loaded. */
+  /** Null if there is no free one, or while pictures could not be loaded. */
   picture: Picture | null;
 }
 
@@ -147,7 +147,7 @@ export interface Artist extends Named {
   info: Info;
   /** Every recorded work, with or without a picture. */
   workCount: number;
-  /** A selection, best known first. */
+  /** A selection, best known first: those with a picture, then those without. */
   works: PicturedWork[];
   picturesFailed: boolean;
   exhibitionIds: Qid[];
