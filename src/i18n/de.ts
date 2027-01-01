@@ -129,7 +129,7 @@ export const de = {
     undo: "Rückgängig",
     /** After the name of a museum. */
     museum: "kennst du schon",
-    bestRecorded: "Besonders gut erfasst",
+    bestRecorded: "Gut dokumentiert",
     noVisits: "Trag ein paar Besuche ein. Dann stehen hier laufende Ausstellungen mit Namen, Werken oder Themen, die du schon kennst.",
     noMatches: "Gerade läuft nichts, was erkennbar zu deinen Besuchen passt.",
     near: "In deiner Nähe",
@@ -146,13 +146,14 @@ export const de = {
     },
     updateLocation: "Standort aktualisieren",
     showAll: (count: number) => `Alle ${count} anzeigen`,
-    all: "Laufende Ausstellungen",
+    all: "Weltweit",
+    /** Below the title of the worldwide list, which does not say what it lists. */
+    allLead: "Laufende Ausstellungen",
     filterHint: "Titel, Museum oder Land",
     order: "Reihenfolge",
     byEnd: "Endet zuerst",
     byCountry: "Nach Land",
-    coverage: (count: number) =>
-      `${count === 1 ? "In Wikidata ist gerade 1 laufende Ausstellung mit Enddatum erfasst." : `In Wikidata sind gerade ${count} laufende Ausstellungen mit Enddatum erfasst.`} Viele fehlen noch.`,
+    coverage: (count: number) => `${count === 1 ? "1 laufende Ausstellung aus Wikidata." : `${count} laufende Ausstellungen aus Wikidata.`} Viele fehlen noch.`,
     none: "In Wikidata ist gerade keine laufende Ausstellung erfasst.",
   },
   exhibition: {

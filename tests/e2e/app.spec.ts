@@ -483,7 +483,7 @@ test("discover matches running exhibitions on the device only", async ({ page, c
   await tab(page, "Entdecken");
   const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
   await expect(section("Für dich").getByRole("link", { name: "Besuch nachtragen" })).toBeVisible();
-  await expect(section("Besonders gut erfasst").getByRole("listitem")).toHaveCount(2);
+  await expect(section("Gut dokumentiert").getByRole("listitem")).toHaveCount(2);
 
   await addVisit(page, "Q101", "2019");
   const before = wikidata.queries.length;
@@ -565,7 +565,7 @@ test("a recommendation can be pushed back to make room for the next one", async 
 
 test("discover says that it is still looking while details of the visits are missing", async ({ page, wikidata }) => {
   await page.goto("#/discover");
-  await expect(page.getByRole("heading", { name: "Besonders gut erfasst" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gut dokumentiert" })).toBeVisible();
   await addVisit(page, "Q101", "2019");
   // As after an update of the app.
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
@@ -629,8 +629,8 @@ test("discover leads to complete lists that can be filtered and grouped", async 
   const main = page.getByRole("main");
   const rows = main.getByRole("listitem");
   await expect(rows).toHaveCount(5);
-  await main.getByRole("link", { name: "Alle 42 anzeigen: Laufende Ausstellungen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Laufende Ausstellungen" })).toBeFocused();
+  await main.getByRole("link", { name: "Alle 42 anzeigen: Weltweit" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Weltweit" })).toBeFocused();
   await expect(rows).toHaveCount(42);
   await expect(page.getByRole("navigation").getByRole("link", { name: "Entdecken" })).toHaveAttribute("aria-current", "true");
 

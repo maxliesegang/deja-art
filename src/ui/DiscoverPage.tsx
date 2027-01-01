@@ -83,7 +83,7 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
   return (
     <>
       {view
-        ? <PageHead key={view} back tone="brand" title={title!} />
+        ? <PageHead key={view} back tone="brand" title={title!}>{view === "all" && <p className="lead">{t.discover.allLead}</p>}</PageHead>
         : (
           <PageHead key="overview" tone="brand" title={t.discover.title}>
             <p className="lead">{hasVisits ? t.discover.leadForYou : t.discover.lead}</p>

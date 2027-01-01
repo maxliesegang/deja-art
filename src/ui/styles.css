@@ -1,7 +1,7 @@
 /*
  * One system for all pages:
  * - Every page starts with a .head. Yellow: main pages. Sticker colour: an exhibition. Grey: places and people.
- * - A 2px line starts a section, a hairline separates entries.
+ * - A 4px line and a large heading start a section, and nothing else does. A hairline separates entries.
  * - A .row with a caret leads to another page of the app, an underlined link with an arrow leads out of it.
  */
 :root {
@@ -73,8 +73,10 @@ main > div { display: flex; flex-direction: column; min-height: calc(100dvh - va
 main > div > * { flex: none; }
 main > div > .content { flex: 1 0 auto; align-content: start; }
 .head, .content, .action-bar { padding-inline: max(var(--gutter), calc(50vw - 340px)); }
-.content { display: grid; gap: 36px; padding-block: 28px 44px; }
-.content section { display: grid; gap: 14px; border-top: 2px solid var(--line); padding-top: 14px; }
+.content { display: grid; gap: 52px; padding-block: 28px 44px; }
+.content section { display: grid; gap: 18px; border-top: 4px solid var(--line); padding-top: 14px; }
+/* Has to stand out from the titles of entries while scrolling, but stay below the page's title. */
+.content h2 { font-size: clamp(1.65rem, 7.4vw, 1.9rem); font-weight: 750; line-height: 1.08; letter-spacing: -.01em; }
 .content .button:not(.wide) { justify-self: start; }
 /* The head already separates. */
 .content > section:first-child, .content > .visually-hidden:first-child + section { border-top: 0; padding-top: 0; }
@@ -137,6 +139,8 @@ main > div > .content { flex: 1 0 auto; align-content: start; }
 /* While searching, results matter more than the headline, especially above a keyboard. */
 .head.compact { padding-bottom: 18px; }
 .head.compact h1 { font-size: 1.55rem; line-height: 1.12; }
+.head.compact + .content { gap: 36px; }
+.head.compact + .content h2 { font-size: 1.55rem; }
 
 /* Stickers */
 .sticker {
@@ -224,7 +228,7 @@ input:focus-visible, select:focus-visible, input[data-focus-visible] { outline-w
 a.row, button.row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .content > .row { margin-block: -12px; }
 .rows > li:first-child > .row, .rows > li:first-child > .icon-button { margin-top: -8px; }
-.rows + .show-all { margin-top: -14px; border-top: 1px solid var(--hair); }
+.rows + .show-all { margin-top: -18px; border-top: 1px solid var(--hair); }
 .row-text { flex: 1; display: grid; gap: 2px; }
 .row-title { font-weight: 650; font-size: 1.08rem; line-height: 1.25; }
 .row > .row-title { flex: 1; }
@@ -304,7 +308,7 @@ dt { color: var(--muted); font-size: .95rem; }
 button.tag { border: 0; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tags + .more { border-color: var(--hair); background: none; }
 :is(a, button).tag:hover { text-decoration: underline; text-decoration-thickness: 1px; }
-.source { display: grid; gap: 12px; border-top: 2px solid var(--line); padding-top: 14px; font-size: .95rem; }
+.source { display: grid; gap: 12px; border-top: 1px solid var(--hair); padding-top: 14px; font-size: .95rem; }
 .option { display: grid; gap: 12px; }
 .option + .option { border-top: 1px solid var(--hair); padding-top: 18px; margin-top: 4px; }
 
@@ -316,7 +320,7 @@ button.tag { border: 0; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .notice .button { margin-top: 10px; }
 .loading { color: var(--muted); }
 .empty { display: grid; gap: 14px; justify-items: start; }
-.hint { border-top: 2px solid var(--line); padding-top: 14px; display: grid; gap: 14px; justify-items: start; }
+.hint { border-top: 4px solid var(--line); padding-top: 14px; display: grid; gap: 14px; justify-items: start; }
 
 /* Bottom sheet, centred on larger screens */
 /* The part above an open keyboard, as measured by React Aria. */
@@ -385,7 +389,7 @@ button.tag { border: 0; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 [dir="rtl"] a { unicode-bidi: isolate; }
 [dir="rtl"] .work img { object-position: top left; }
 [dir="rtl"] :is(h1, .here h1, .head.compact h1) { letter-spacing: 0; line-height: 1.25; }
-[dir="rtl"] :is(h2, .h2, .tile h3) { line-height: 1.35; }
+[dir="rtl"] :is(h2, .h2, .tile h3) { line-height: 1.35; letter-spacing: 0; }
 
 /* With a mouse and a wide window, the menu belongs at the top. */
 @media (min-width: 900px) {
