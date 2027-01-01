@@ -1,4 +1,4 @@
-/** The only place where the (provisional) name is defined. The tagline here is for the manifest; the start page has it per language. */
+/** The only place where the name is defined. The tagline here is for the manifest; the start page has it per language. */
 export const APP_NAME = "Déjà Art";
 export const APP_TAGLINE = "Wo war das noch mal?";
 

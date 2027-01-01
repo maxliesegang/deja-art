@@ -1,4 +1,4 @@
-# Déjà Art (working title)
+# Déjà Art
 
 A PWA that tells you where you have seen an artwork before. Exhibitions, works and names come live from Wikidata. Your visits stay on your device.
 
