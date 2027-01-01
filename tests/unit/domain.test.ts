@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "../../src/domain/backup";
 import { usefulDescription } from "../../src/domain/description";
-import { filterExhibitions, groupByPhase, mayBeOpen, rankMatches, visitWindow } from "../../src/domain/exhibitions";
+import { filterExhibitions, groupByPhase, mayBeOpen, organizersToShow, rankMatches, visitWindow } from "../../src/domain/exhibitions";
 import { compareNewestFirst, formatFuzzyDate, formatMonths, fromWikidataTime, isValidFuzzyDate } from "../../src/domain/fuzzyDate";
 import { COARSENING_ERROR_KM, coarsen, distanceKm } from "../../src/domain/geo";
 import { pickLabel } from "../../src/domain/labels";
@@ -9,9 +9,32 @@ import { findOverlap } from "../../src/domain/overlap";
 import { search } from "../../src/domain/search";
 import { currentVisit, groupByVisits, sortVisits } from "../../src/domain/sightings";
 import { normalize } from "../../src/domain/text";
+import type { Qid } from "../../src/domain/types";
 import { creator, date, exhibition, sample, visit } from "./fixtures";
 
 const ids = (items: { id: string }[]) => items.map(({ id }) => id);
+
+describe("organisers of an exhibition", () => {
+  const shown = (venues: Qid[], organizers?: Qid[]) => {
+    const named = (list: Qid[]) => list.map((id) => ({ id, labels: {} }));
+    const info = { descriptions: {}, website: null, describedAt: null, wikipedia: {} };
+    return ids(organizersToShow({
+      venues: named(venues),
+      extra: { info, subjects: [], curators: [], venues: {}, ...(organizers && { organizers: named(organizers) }) },
+    }));
+  };
+  it("are left out if the venue organised it alone or none is recorded", () => {
+    expect(shown(["Q1"], ["Q1"])).toEqual([]);
+    expect(shown(["Q1", "Q2"], ["Q2", "Q1"])).toEqual([]);
+    expect(shown(["Q1"])).toEqual([]);
+  });
+  it("are all named in a cooperation, the venue first", () => {
+    expect(shown(["Q1"], ["Q2", "Q1", "Q3"])).toEqual(["Q1", "Q2", "Q3"]);
+  });
+  it("do not include a venue that only hosts", () => {
+    expect(shown(["Q1"], ["Q2", "Q3"])).toEqual(["Q2", "Q3"]);
+  });
+});
 
 describe("a visit without a date", () => {
   const between = (start: string | null, end: string | null) =>

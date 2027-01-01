@@ -66,9 +66,12 @@ export function groupByPhase<T extends ExhibitionBase>(
   })).filter(({ items }) => items.length > 0);
 }
 
-/** Only those that are not also the venue: most museums organise their own exhibitions. */
-export const otherOrganizers = ({ venues, extra }: Pick<Exhibition, "venues" | "extra">): Named[] =>
-  (extra?.organizers ?? []).filter(({ id }) => !venues.some((venue) => venue.id === id));
+/** Empty if the venue organised it alone, as most museums do. Otherwise all of them, the venue first: Wikidata names no main organiser. */
+export function organizersToShow({ venues, extra }: Pick<Exhibition, "venues" | "extra">): Named[] {
+  const organizers = extra?.organizers ?? [];
+  const isVenue = ({ id }: Named) => venues.some((venue) => venue.id === id);
+  return organizers.every(isVenue) ? [] : [...organizers].sort((a, b) => Number(isVenue(b)) - Number(isVenue(a)));
+}
 
 /** Hits in title or venue first, then those only connected to the words; both newest first. */
 export function rankMatches<T extends ExhibitionBase>(exhibitions: T[], input: string): { direct: T[]; other: T[] } {

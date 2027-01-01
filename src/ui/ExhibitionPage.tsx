@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { usefulDescription } from "../domain/description";
-import { mayBeOpen, otherOrganizers, phaseOf } from "../domain/exhibitions";
+import { mayBeOpen, organizersToShow, phaseOf } from "../domain/exhibitions";
 import { isIdentifiable, sortVisits } from "../domain/sightings";
 import type { Creator, Qid, Visit, Work } from "../domain/types";
 import { needsDetails, refreshExhibition, refreshThumbnails, type RefreshResult } from "../services/sync";
@@ -88,7 +88,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
   const { exhibition, works, creators, pictures } = data;
   const loaded = exhibition.detailsFetchedAt !== null;
   const { extra } = exhibition;
-  const organizers = otherOrganizers(exhibition);
+  const organizers = organizersToShow(exhibition);
   const description = usefulDescription(extra?.info.descriptions[lang], [exhibition, ...exhibition.venues, ...organizers].map(format.name));
   // Decided by what is recorded, not by what has loaded, so the layout does not switch later.
   const asGallery = works.filter(({ imageFile }) => imageFile).length * MIN_PICTURE_SHARE >= works.length;

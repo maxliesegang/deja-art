@@ -58,12 +58,14 @@ export const matching = (exhibitions: readonly Qid[], people: readonly Qid[]) =>
   ${IS_EXHIBITION}
 } ORDER BY ?ex LIMIT 300 }`;
 
-/** Those with recorded exhibitions, whatever kind of institution they are. Cities are found separately. */
+/** Those that showed or organised exhibitions, as on their own page, whatever kind of institution they are. Cities are found separately. */
 export const venuesQuery = (ids: readonly Qid[], limit: number) => `
 SELECT ?venue (COUNT(DISTINCT ?ex) AS ?count) WHERE {
   VALUES ?venue { ${values(ids)} }
   FILTER NOT EXISTS { ?venue wdt:P31 ?settlement . ?settlement wdt:P279* wd:Q486972 . }
-  ?ex wdt:P276 ?venue .
+  # People can be organisers too.
+  FILTER NOT EXISTS { ?venue wdt:P31 wd:Q5 . }
+  { ?ex wdt:P276 ?venue . } UNION { ?ex wdt:P664 ?venue . }
   ${IS_EXHIBITION}
 } GROUP BY ?venue ORDER BY DESC(?count) LIMIT ${limit}`;
 
