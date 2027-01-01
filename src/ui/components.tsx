@@ -226,9 +226,19 @@ export function ArtistRow({ artist }: { artist: Named }) {
 }
 
 /** Many names in little space, for lists where only the name counts. */
-export function ArtistTag({ artist }: { artist: Named }) {
-  const { format } = useApp();
-  const name = format.name(artist);
+export function ArtistTag({ artist, workCount }: { artist: Named; workCount?: number }) {
+  const { t, lang, format } = useApp();
+  const name = (
+    <>
+      {format.name(artist)}
+      {workCount ? (
+        <>
+          {" "}<span className="count" aria-hidden="true">{workCount.toLocaleString(localeOf(lang))}</span>
+          <span className="visually-hidden">({t.exhibition.worksRecorded(workCount)})</span>
+        </>
+      ) : null}
+    </>
+  );
   return <li>{isIdentifiable(artist.id) ? <a className="tag" href={paths.artist(artist.id)}>{name}</a> : <span className="tag">{name}</span>}</li>;
 }
 

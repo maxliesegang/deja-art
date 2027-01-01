@@ -262,7 +262,7 @@ dl > div + div { border-top: 1px solid var(--hair); }
 dt { color: var(--muted); font-size: .95rem; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag {
-  display: flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 4px;
+  display: flex; align-items: center; gap: .25em; min-height: 44px; padding: 6px 14px; border-radius: 4px;
   background: var(--panel); font-weight: 600; line-height: 1.2; text-decoration: none;
 }
 .tags + .more { border-color: var(--hair); background: none; }

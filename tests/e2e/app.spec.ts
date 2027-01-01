@@ -650,5 +650,14 @@ test("the tagline shows only until the first visit", async ({ page }) => {
 test("an exhibition names those with the most works first", async ({ page }) => {
   await page.goto("#/exhibitions/Q100");
   // By name alone, Ida would come first.
-  await expect(page.locator(".tags").getByRole("listitem")).toHaveText(["Zoé Prüfer", "Ida Ohnewerk"]);
+  await expect(page.locator(".tags").getByRole("listitem")).toHaveText([/^Zoé Prüfer/, /^Ida Ohnewerk/]);
+});
+
+test("an exhibition shows the number of works next to a name", async ({ page }) => {
+  await page.goto("#/exhibitions/Q100");
+  const names = page.locator(".tags");
+  await expect(names.getByRole("link", { name: /^Zoé Prüfer \(\d+ Werke? erfasst\)$/ })).toBeVisible();
+  await expect(names.locator(".count").first()).toHaveText(/^\d+$/);
+  // Nothing is recorded for Ida, so there is no number.
+  await expect(names.getByRole("link", { name: "Ida Ohnewerk", exact: true })).toBeVisible();
 });

@@ -179,7 +179,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
           <section>
             <SectionTitle count={artists.length}>{t.exhibition.creators}</SectionTitle>
             <MoreList className="tags" items={byWorkCount} name="artists" step={12}>
-              {(artist) => <ArtistTag key={artist.id} artist={artist} />}
+              {(artist) => <ArtistTag key={artist.id} artist={artist} workCount={workCount.get(artist.id)} />}
             </MoreList>
           </section>
         )}
