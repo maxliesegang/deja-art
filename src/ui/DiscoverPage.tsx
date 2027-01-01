@@ -1,16 +1,16 @@
-import { CaretRightIcon, NavigationArrowIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDownIcon, NavigationArrowIcon } from "@phosphor-icons/react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, Label, Radio, RadioGroup } from "react-aria-components";
 import { DAY_TRIP_KM, FILTER_FROM, PREVIEW_ROWS } from "../config";
 import { roundForStorage, type Position } from "../domain/geo";
 import {
   bestRecorded, discover, filterSuggestions, groupByCountry, type Discovery, type Reason, type Suggestion,
 } from "../domain/recommend";
-import type { Qid } from "../domain/types";
+import type { ExhibitionBase, Qid } from "../domain/types";
 import { currentPosition, type LocationError } from "../services/device";
 import { needsCurrent, refreshCurrent, syncVisited } from "../services/sync";
 import { db } from "../storage/db";
-import { Loading, Notice, PageHead, SearchInput, SectionTitle, SourceFoot } from "./components";
+import { Loading, Notice, PageHead, SearchInput, SectionTitle, ShowAll, SourceFoot } from "./components";
 import { useApp } from "./context";
 import { ExhibitionRows } from "./ExhibitionList";
 import { useLive, useTask, useToday, type Task } from "./hooks";
@@ -67,10 +67,15 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
     remembered.current = rememberLocation;
   }, [rememberLocation]);
 
+  const { pushedBack } = settings;
   const found = useMemo(
-    () => (stored && library ? discover(stored.items, library, today, position) : null),
-    [stored, library, today, position],
+    () => (stored && library ? discover(stored.items, library, today, position, pushedBack) : null),
+    [stored, library, today, position, pushedBack],
   );
+  // Those that are over by now are forgotten along the way.
+  const pushBack = (id: Qid) => update({
+    pushedBack: [...pushedBack.filter((other) => other !== id && stored?.items.some(({ base }) => base.id === other)), id],
+  });
   const onLocate = () => void locate(currentPosition);
   const hasVisits = Boolean(library?.visits.length);
   const title = view && { matches: t.discover.matches, nearby: t.discover.near, all: t.discover.all }[view];
@@ -94,7 +99,7 @@ export function DiscoverPage({ active, list }: { active: boolean; list: Discover
         {!found && task.state !== "failed" && <Loading>{t.discover.searching}</Loading>}
         {props && stored && (
           <>
-            {view ? <CompleteList key={view} list={view} {...props} /> : props.found.all.length > 0 && <Overview {...props} />}
+            {view ? <CompleteList key={view} list={view} {...props} /> : props.found.all.length > 0 && <Overview {...props} onPushBack={pushBack} />}
             <SourceFoot updatedAt={stored.fetchedAt} running={task.state === "running"} onReload={refresh}>
               {(view || props.found.all.length === 0) && (
                 <p>{props.found.all.length > 0 ? t.discover.coverage(props.found.all.length) : t.discover.none}</p>
@@ -119,17 +124,47 @@ interface ViewProps {
   onLocate: () => void;
 }
 
-function Overview({ found, preparing, location, position, rounded, onLocate }: ViewProps) {
-  const { t, library, settings } = useApp();
-  const { all, matches, nearby, fresh } = found;
+function Overview({ found, preparing, location, position, rounded, onLocate, onPushBack }: ViewProps & { onPushBack: (id: Qid) => void }) {
+  const { t, format, library, settings, update } = useApp();
+  const { all, matches, nearby, fresh, moreFresh } = found;
   const hasVisits = Boolean(library?.visits.length);
 
   // One place is kept for something new.
   const best = preview(matches, fresh ? PREVIEW_ROWS - 1 : PREVIEW_ROWS);
   const forYou = fresh ? [...best, fresh] : best;
-  // What is recommended above is not repeated here, but is part of the complete list.
-  const near = preview(nearby.filter((item) => !forYou.includes(item)));
+  // What is recommended above or was pushed back is not repeated here, but is part of the complete list.
+  const near = preview(nearby.filter((item) => !forYou.includes(item) && !settings.pushedBack.includes(item.base.id)));
   const rowProps = { found, rounded };
+
+  const [pushed, setPushed] = useState<{ title: string; row: number; before: Qid[] } | null>(null);
+  const suggestions = useRef<HTMLElement>(null);
+  const focusRow = useRef<number | null>(null);
+  // The row is gone, so the focus moves to the one in its place. After undoing, that is the row itself.
+  useEffect(() => {
+    const row = focusRow.current;
+    focusRow.current = null;
+    if (row !== null) suggestions.current?.querySelectorAll("li")[row]?.querySelector("button")?.focus({ preventScroll: true });
+  }, [settings.pushedBack]);
+  const pushButton = (base: ExhibitionBase) => {
+    // Only if something else moves up.
+    if (base.id === fresh?.base.id ? !moreFresh : best.length === matches.length) return null;
+    const title = format.name(base);
+    return (
+      <Button className="icon-button push-back" aria-label={`${t.discover.pushBack}: ${title}`} onPress={() => {
+        const row = forYou.findIndex((item) => item.base.id === base.id);
+        focusRow.current = row;
+        setPushed({ title, row, before: settings.pushedBack });
+        onPushBack(base.id);
+      }}>
+        <ArrowDownIcon size={20} aria-hidden="true" />
+      </Button>
+    );
+  };
+  const undo = ({ row, before }: NonNullable<typeof pushed>) => {
+    focusRow.current = row;
+    setPushed(null);
+    update({ pushedBack: before });
+  };
 
   // The button is gone once the location is known, so the focus moves to what comes next.
   const question = useRef<HTMLDivElement>(null);
@@ -147,13 +182,21 @@ function Overview({ found, preparing, location, position, rounded, onLocate }: V
   }, [settings.rememberLocation]);
 
   const matching = (
-    <section key="matches">
+    <section key="matches" ref={suggestions}>
       <SectionTitle>{t.discover.matches}</SectionTitle>
       {preparing ? <Loading>{t.discover.matching}</Loading> : (
         <>
           {matches.length === 0 && <NoMatches />}
-          {forYou.length > 0 && <Rows items={forYou} {...rowProps} />}
-          {best.length < matches.length && <ShowAll list="matches" count={matches.length} title={t.discover.matches} />}
+          {forYou.length > 0 && <Rows items={forYou} {...rowProps} action={pushButton} />}
+          {best.length < matches.length && <ShowAll href={paths.discoverList("matches")} count={matches.length} title={t.discover.matches} />}
+          <div role="status" className={pushed ? "action-bar collected" : "visually-hidden"}>
+            {pushed && (
+              <>
+                <p>{t.discover.pushedBack(pushed.title)}</p>
+                <Button className="button small" onPress={() => undo(pushed)}>{t.discover.undo}</Button>
+              </>
+            )}
+          </div>
         </>
       )}
     </section>
@@ -168,7 +211,7 @@ function Overview({ found, preparing, location, position, rounded, onLocate }: V
           <SectionTitle count={nearby.length}>{t.discover.near}</SectionTitle>
           {nearby.length === 0 && <NoneNear />}
           {near.length > 0 && <Rows items={near} {...rowProps} />}
-          {near.length < nearby.length && <ShowAll list="nearby" count={nearby.length} title={t.discover.near} />}
+          {near.length < nearby.length && <ShowAll href={paths.discoverList("nearby")} count={nearby.length} title={t.discover.near} />}
           {rounded && <div className="actions"><Button className="button small" onPress={onLocate}>{t.discover.updateLocation}</Button></div>}
         </section>
       )}
@@ -182,7 +225,7 @@ function Overview({ found, preparing, location, position, rounded, onLocate }: V
       <section>
         <SectionTitle>{t.discover.all}</SectionTitle>
         <p className="muted">{t.discover.coverage(all.length)}</p>
-        <ShowAll list="all" count={all.length} title={t.discover.all} />
+        <ShowAll href={paths.discoverList("all")} count={all.length} title={t.discover.all} />
       </section>
     </>
   );
@@ -212,17 +255,6 @@ function AskToRemember({ position }: { position: Position }) {
         <Button className="button small" onPress={() => update({ rememberLocation: false })}>{text.no}</Button>
       </div>
     </div>
-  );
-}
-
-function ShowAll({ list, count, title }: { list: DiscoverList; count: number; title: string }) {
-  const { t } = useApp();
-  const label = t.discover.showAll(count);
-  return (
-    <a className="row show-all" href={paths.discoverList(list)} aria-label={`${label}: ${title}`}>
-      <span className="row-title">{label}</span>
-      <CaretRightIcon size={20} aria-hidden="true" />
-    </a>
   );
 }
 
@@ -279,12 +311,13 @@ function CompleteList({ list, found: lists, preparing, location, position, round
   return list === "nearby" ? <NoneNear /> : list === "matches" ? <NoMatches /> : null;
 }
 
-function Rows({ items, found, rounded, grouped }: {
+function Rows({ items, found, rounded, grouped, action }: {
   items: Suggestion[];
   found: Discovery;
   rounded: boolean;
   /** Below the country's name, which is then not repeated. */
   grouped?: boolean;
+  action?: (item: ExhibitionBase) => ReactNode;
 }) {
   const { t, format, library } = useApp();
   const byId = new Map(items.map((item) => [item.base.id, item]));
@@ -310,6 +343,7 @@ function Rows({ items, found, rounded, grouped }: {
         return id === found.fresh?.base.id ? <strong>{t.discover.fresh}</strong> : reason && <ReasonText reason={reason} />;
       }}
       end={({ id }) => distance(id)}
+      action={action}
     />
   );
 }

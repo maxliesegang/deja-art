@@ -164,6 +164,8 @@ export interface Discovery {
   nearby: Suggestion[];
   /** One nearby that has nothing to do with the visits, for a change. */
   fresh: Suggestion | null;
+  /** Another one would take its place. */
+  moreFresh: boolean;
   /** In km; null if unknown. */
   distance: (id: Qid) => number | null;
 }
@@ -184,7 +186,15 @@ function varied(rated: { item: Suggestion; score: number }[]): Suggestion[] {
   return result;
 }
 
-export function discover(current: CurrentExhibition[], library: Library, today: string, position: Position | null): Discovery {
+/** Like a stack of cards: what was pushed back comes last, and what has been there longest returns first. */
+const pushedLast = (items: Suggestion[], pushedBack: Qid[]): Suggestion[] => {
+  const place = ({ base }: Suggestion) => pushedBack.indexOf(base.id);
+  return [...items].sort((a, b) => place(a) - place(b));
+};
+
+export function discover(
+  current: CurrentExhibition[], library: Library, today: string, position: Position | null, pushedBack: Qid[] = [],
+): Discovery {
   const open = listOpen(current, library, today);
   const visited = visitedIn(library);
   const distances = new Map(open.map((item) => [item.base.id, position && distanceTo(item, position)]));
@@ -204,14 +214,18 @@ export function discover(current: CurrentExhibition[], library: Library, today: 
   const isNew = ({ base }: Suggestion) => !visited.has(base.id);
   const all = open.filter(({ base }) => isCurrent(base, today));
   const nearby = all.filter((item) => isNew(item) && km(item) <= DAY_TRIP_KM).sort((a, b) => km(a) - km(b));
+  const fresh = library.visits.length === 0 ? [] : pushedLast(
+    nearby.filter(({ reason }) => !reason).sort((a, b) => Number(a.atKnownMuseum) - Number(b.atKnownMuseum)), pushedBack,
+  );
   return {
     all, nearby, distance,
-    matches: varied(open
+    // Varied first, so that pushing one back does not reorder the others.
+    matches: pushedLast(varied(open
       .filter((item) => isNew(item) && item.reason)
       .map((item) => ({ item, score: score(item) }))
-      .filter((rated) => rated.score >= MIN_SCORE)),
-    fresh: library.visits.length === 0 ? null
-      : [...nearby].filter(({ reason }) => !reason).sort((a, b) => Number(a.atKnownMuseum) - Number(b.atKnownMuseum))[0] ?? null,
+      .filter((rated) => rated.score >= MIN_SCORE)), pushedBack),
+    fresh: fresh[0] ?? null,
+    moreFresh: fresh.length > 1,
   };
 }
 

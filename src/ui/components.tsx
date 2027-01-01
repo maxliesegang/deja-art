@@ -178,7 +178,19 @@ export function PlaceRow({ href, title, detail, end, icon }: {
   );
 }
 
-export function ExhibitionRow({ exhibition, at, end, country, venueNote, reason, onOpen }: {
+/** Ends the start of a list that has its own page. */
+export function ShowAll({ href, count, title }: { href: string; count: number; title: string }) {
+  const { t } = useApp();
+  const label = t.discover.showAll(count);
+  return (
+    <a className="row show-all" href={href} aria-label={`${label}: ${title}`}>
+      <span className="row-title">{label}</span>
+      <CaretRightIcon size={20} aria-hidden="true" />
+    </a>
+  );
+}
+
+export function ExhibitionRow({ exhibition, at, end, country, venueNote, reason, action, onOpen }: {
   exhibition: ExhibitionBase;
   /** The museum whose page this is; its name is not repeated. */
   at?: Qid;
@@ -189,6 +201,8 @@ export function ExhibitionRow({ exhibition, at, end, country, venueNote, reason,
   venueNote?: string | null;
   /** Why it is recommended. */
   reason?: ReactNode;
+  /** A button next to the link. */
+  action?: ReactNode;
   onOpen?: (exhibition: ExhibitionBase) => void;
 }) {
   const { library, format, t } = useApp();
@@ -200,7 +214,7 @@ export function ExhibitionRow({ exhibition, at, end, country, venueNote, reason,
     : running ? format.ends(exhibition.end) : format.period(exhibition.start, exhibition.end);
   const onlyHere = exhibition.venues.length === 1 && exhibition.venues[0]?.id === at;
   return (
-    <li>
+    <li className={action ? "visit" : undefined}>
       <a className="row" href={paths.exhibition(exhibition.id)} onClick={() => onOpen?.(exhibition)}>
         <span className="row-text">
           <span className="row-title">{format.name(exhibition)}</span>
@@ -218,9 +232,11 @@ export function ExhibitionRow({ exhibition, at, end, country, venueNote, reason,
         {visit ? (
           <Sticker id={exhibition.id} date={visit.date} />
         ) : (
-          <CaretRightIcon size={20} aria-hidden="true" />
+          // Two arrows side by side would be confusing, and narrow phones need the room.
+          !action && <CaretRightIcon size={20} aria-hidden="true" />
         )}
       </a>
+      {action}
     </li>
   );
 }

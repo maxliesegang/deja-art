@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Position } from "../domain/geo";
-import { LANGUAGES, type Lang } from "../domain/types";
+import { LANGUAGES, type Lang, type Qid } from "../domain/types";
 import { detectLanguage } from "../i18n";
 
 export interface Settings {
@@ -14,6 +14,8 @@ export interface Settings {
   rememberLocation: boolean | null;
   /** Rounded, see `roundForStorage`. Never sent anywhere. */
   location: Position | null;
+  /** Recommendations to see later, the latest last. Says nothing about taste. */
+  pushedBack: Qid[];
 }
 
 /** What can be changed, and is stored. */
@@ -31,6 +33,7 @@ function load(): Settings {
     exportHintDismissed: false,
     rememberLocation: null,
     location: null,
+    pushedBack: [],
   };
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? "{}") as SettingsChange;

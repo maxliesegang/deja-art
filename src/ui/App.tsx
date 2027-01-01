@@ -151,7 +151,9 @@ export function App() {
           {route.page === "place" && (
             <div key={route.kind + route.id}><PlacePage kind={route.kind} id={route.id} /></div>
           )}
-          {route.page === "artist" && <div key={route.id}><ArtistPage id={route.id} /></div>}
+          {route.page === "artist" && (
+            <div key={route.id + route.exhibitions}><ArtistPage id={route.id} complete={route.exhibitions} /></div>
+          )}
           {route.page === "work" && <div key={route.id}><WorkPage id={route.id} /></div>}
           {route.page === "history" && <div><HistoryPage /></div>}
           {route.page === "more" && <div><MorePage /></div>}

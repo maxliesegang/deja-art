@@ -16,7 +16,8 @@ export type Route =
   | { page: "discover"; list: DiscoverList | null }
   | { page: "exhibition"; id: Qid }
   | { page: "place"; kind: PlaceKind; id: Qid }
-  | { page: "artist"; id: Qid }
+  /** With `exhibitions`, the complete list of them. */
+  | { page: "artist"; id: Qid; exhibitions: boolean }
   | { page: "work"; id: Qid }
   | { page: "history" }
   | { page: "more" };
@@ -32,6 +33,7 @@ export const paths = {
   exhibition: (id: Qid) => `#/exhibitions/${id}`,
   place: (kind: PlaceKind, id: Qid) => `#/${kind === "city" ? "cities" : "museums"}/${id}`,
   artist: (id: Qid) => `#/artists/${id}`,
+  artistExhibitions: (id: Qid) => `#/artists/${id}/exhibitions`,
   work: (id: Qid) => `#/works/${id}`,
   history: "#/history",
   more: "#/more",
@@ -43,7 +45,7 @@ export function parseRoute(hash: string): Route {
     return isValidQid(second) ? { page: "exhibition", id: second } : { page: "exhibitions" };
   }
   if (first === "artists") {
-    return isValidQid(second) ? { page: "artist", id: second } : { page: "exhibitions" };
+    return isValidQid(second) ? { page: "artist", id: second, exhibitions: third === "exhibitions" } : { page: "exhibitions" };
   }
   if (first === "works") {
     return isValidQid(second) ? { page: "work", id: second } : { page: "exhibitions" };

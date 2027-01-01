@@ -81,7 +81,7 @@ export function MorePage() {
         text={t.more.clearAllText}
         onClose={() => setConfirming(false)}
         onConfirm={() => void clearEverything().then(() => {
-          update({ rememberLocation: null, location: null });
+          update({ rememberLocation: null, location: null, pushedBack: [] });
           setMessage(t.more.allCleared);
         })}
       />

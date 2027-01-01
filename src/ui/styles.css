@@ -46,6 +46,8 @@ h1 { font-size: clamp(2.1rem, 10vw, 3.6rem); font-weight: 750; line-height: 1; l
 h1:focus { outline: none; }
 h2, .h2 { font-size: 1.55rem; font-weight: 700; line-height: 1.12; }
 h3, h4 { font-size: 1.08rem; font-weight: 650; line-height: 1.25; }
+/* Divides a section; must not look like the title of an entry. */
+.subhead { margin-top: 22px; font-size: 1.25rem; font-weight: 700; font-stretch: var(--display); line-height: 1.12; }
 a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a svg, button svg { flex: none; vertical-align: -3px; }
 input, select, button { font: inherit; color: inherit; }
@@ -74,6 +76,8 @@ main > div > .content { flex: 1 0 auto; align-content: start; }
   margin: 0; position: sticky; top: 0; z-index: 5; background: #131313; color: #fff;
   padding: calc(10px + env(safe-area-inset-top)) var(--gutter) 10px; font-size: .95rem;
 }
+/* Jumping to a section must not end behind it. */
+.offline ~ main section { scroll-margin-top: calc(48px + env(safe-area-inset-top)); }
 
 .tabs {
   position: fixed; inset: auto 0 0; z-index: 10; display: flex; justify-content: center;
@@ -231,6 +235,11 @@ a.row:hover .row-title, button.row:hover .row-title { text-decoration: underline
 .distance { flex: none; font-stretch: var(--display); font-size: 1.08rem; }
 .visit { display: flex; align-items: center; gap: 8px; }
 .visit .icon-button { margin-inline-end: -12px; }
+.push-back { color: var(--muted); }
+/* Within a section, which already has the page's margins */
+.content section > .action-bar { padding-inline: 0; align-items: center; }
+.content section > .action-bar p { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.content section > .action-bar .button { flex: none; min-height: 44px; font-size: .95rem; }
 
 /* A visit, and below it what was probably seen there */
 .groups > li { display: grid; gap: 8px; padding-block: 20px; }
@@ -286,8 +295,9 @@ dt { color: var(--muted); font-size: .95rem; }
   display: flex; align-items: center; gap: .25em; min-height: 44px; padding: 6px 14px; border-radius: 4px;
   background: var(--panel); font-weight: 600; line-height: 1.2; text-decoration: none;
 }
+button.tag { border: 0; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tags + .more { border-color: var(--hair); background: none; }
-a.tag:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+:is(a, button).tag:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .source { display: grid; gap: 12px; border-top: 2px solid var(--line); padding-top: 14px; font-size: .95rem; }
 .option { display: grid; gap: 12px; }
 .option + .option { border-top: 1px solid var(--hair); padding-top: 18px; margin-top: 4px; }

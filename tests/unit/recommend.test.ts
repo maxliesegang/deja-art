@@ -104,6 +104,14 @@ describe("recommendations", () => {
   });
 });
 
+it("puts what was pushed back last without reordering the rest, and the longest there first", () => {
+  const list = (["Q91", "Q92", "Q93", "Q94"] as Qid[]).map((id) => running(id, { creatorIds: ["Q22"] }));
+  const matches = (...pushedBack: Qid[]) => ids(discover(list, known(), TODAY, null, pushedBack).matches);
+  expect(matches()).toEqual(["Q91", "Q92", "Q93", "Q94"]);
+  expect(matches("Q92", "Q91")).toEqual(["Q93", "Q94", "Q92", "Q91"]);
+  expect(matches("Q94", "Q93", "Q92", "Q91")).toEqual(["Q94", "Q93", "Q92", "Q91"]);
+});
+
 it("varies the reasons, and lets what opens much later wait", () => {
   const of = (id: Qid) => ({ creatorIds: [id], artists: [artist(id)] });
   const later = running("Q94", of("Q22"), "2028-02-01");
@@ -140,6 +148,8 @@ describe("with a position", () => {
     const result = find(list, known(), here);
     expect(ids(result.nearby)).toEqual(["Q91", "Q92", "Q94"]);
     expect(result.fresh?.base.id).toBe("Q92");
+    expect(result.moreFresh).toBe(true);
+    expect(discover(list, known(), TODAY, here, ["Q92"]).fresh?.base.id).toBe("Q91");
     expect(find(list).fresh).toBeNull();
     expect(find(list, library([], [], [], []), here).fresh).toBeNull();
   });

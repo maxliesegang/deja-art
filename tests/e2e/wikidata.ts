@@ -72,7 +72,7 @@ function answer(query: string, many: boolean): object[] {
   if (query.includes("wd:Q300 wdt:P608")) return exhibitionRows(["Q100", "Q101"]);
   if (query.includes("wd:Q301 wdt:P608")) return exhibitionRows(["Q100"]);
   if (query.includes("wdt:P276 wd:Q200 ") && query.includes("wdt:P664 wd:Q200 ")) return exhibitionRows(["Q100", "Q102", "Q103", "Q105", "Q107"]);
-  if (query.includes("wdt:P10661 wd:Q400 ")) return exhibitionRows(["Q100", "Q101"]);
+  if (query.includes("wdt:P10661 wd:Q400 ")) return exhibitionRows(["Q100", "Q101", ...(many ? MANY : [])]);
   if (query.includes("wdt:P10661 wd:Q401 ")) return exhibitionRows(["Q100"]);
   if (query.includes("geof:distance") && query.includes("?until")) return exhibitionRows(["Q100", "Q103"]);
   if (query.includes("geof:distance")) {
@@ -86,7 +86,8 @@ function answer(query: string, many: boolean): object[] {
     ];
   }
   if (query.includes('"creator" AS ?kind') && query.includes("?item")) {
-    return [{ item: uri("Q104"), kind: lit("creator"), value: uri("Q400") }];
+    // With many, more recommendations than the preview has room for.
+    return ["Q104", ...(many ? MANY.slice(0, 9) : [])].map((id) => ({ item: uri(id), kind: lit("creator"), value: uri("Q400") }));
   }
   if (query.includes('"movement" AS ?kind')) {
     return listed("item").filter((id) => id === "Q400" || id === "Q401").map((id) => ({ item: uri(id), kind: lit("person") }));

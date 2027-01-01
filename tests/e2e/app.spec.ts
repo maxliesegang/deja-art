@@ -298,7 +298,7 @@ test("artist page separates own visits from the rest of the work", async ({ page
   const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
   await expect(section("In deinen Besuchen").getByRole("heading", { name: "Blaues Quadrat" })).toBeVisible();
   const works = section("Werke");
-  await expect(works.getByText("7 Werke erfasst")).toBeVisible();
+  await expect(works.getByText("3 von 7 erfassten Werken")).toBeVisible();
   await expect(works.locator(".gallery").getByRole("listitem")).toHaveCount(1);
   // Works without a picture are listed by name, also those whose file states no licence.
   await expect(works.getByRole("heading", { name: "Ohne freies Bild" })).toBeVisible();
@@ -372,6 +372,31 @@ test("a work has its own page, with or without a picture", async ({ page, wikida
   await expect(page.getByRole("heading", { level: 1, name: "Zoé Prüfer" })).toBeVisible();
 });
 
+test("artist with many exhibitions shows a few and leads to all of them", async ({ page, wikidata }) => {
+  wikidata.many = true;
+  // Holds no work or name, so the question whether the artist was seen gets "no" for an answer.
+  await addVisit(page, "Q102", "2018");
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("#/artists/Q400");
+    await expect(page.getByText("In deinen Besuchen nicht erfasst.")).toBeVisible();
+    const exhibitions = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Erfasste Ausstellungen" }) });
+    await expect(exhibitions.getByRole("listitem")).toHaveCount(5);
+    await page.getByRole("navigation", { name: "Auf dieser Seite" }).getByRole("button", { name: "Ausstellungen 42" }).click();
+    await expect(exhibitions.getByRole("heading", { level: 2 })).toBeFocused();
+    await expect(exhibitions.getByRole("heading", { level: 2 })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+    await exhibitions.getByRole("link", { name: /^Alle 42 anzeigen/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Erfasste Ausstellungen" })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Läuft gerade 41", "Vergangen 1"]);
+    await page.getByLabel("In 42 Ausstellungen filtern").fill("licht");
+    await expect(page.locator(".rows").getByRole("listitem")).toHaveCount(1);
+    await page.getByRole("button", { name: "Zurück", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Zoé Prüfer" })).toBeVisible();
+  }
+});
+
 test("artist without works still lists exhibitions", async ({ page }) => {
   await page.goto("#/artists/Q401");
   await expect(page.getByText("noch keine Werke erfasst")).toBeVisible();
@@ -412,7 +437,7 @@ for (const [code, language, title] of [
     await expect(page.locator("html")).toHaveAttribute("lang", code);
     await expect(page.locator("html")).toHaveAttribute("dir", code === "ar" ? "rtl" : "ltr");
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of ["#/", "#/nearby", "#/discover", "#/discover/all", "#/discover/nearby", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/collect", "#/collect/museums/Q200", "#/more"]) {
+    for (const path of ["#/", "#/nearby", "#/discover", "#/discover/all", "#/discover/nearby", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/artists/Q400/exhibitions", "#/history", "#/collect", "#/collect/museums/Q200", "#/more"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
@@ -489,6 +514,53 @@ test("discover matches running exhibitions on the device only", async ({ page, c
   await expect(page.getByRole("heading", { level: 1, name: "Neues von Zoé" })).toBeVisible();
   // The menu still shows where the exhibition was opened from.
   await expect(page.getByRole("navigation").getByRole("link", { name: "Entdecken" })).toHaveAttribute("aria-current", "true");
+});
+
+test("a recommendation can be pushed back to make room for the next one", async ({ page, context, wikidata }) => {
+  wikidata.many = true;
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
+  await addVisit(page, "Q101", "2019");
+  await page.goto("#/discover");
+  const main = page.getByRole("main");
+  const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+  const rows = section("Für dich").getByRole("listitem");
+  const titles = () => rows.locator(".row-title").allTextContents();
+  await expect(rows).toHaveCount(5);
+  const before = await titles();
+
+  await rows.nth(1).getByRole("button", { name: `Nach hinten: ${before[1]}` }).click();
+  await expect(main.getByText(`Nach hinten geschoben: ${before[1]}`)).toBeVisible();
+  await expect(rows).toHaveCount(5);
+  expect((await titles()).slice(0, 4)).toEqual([before[0], ...before.slice(2)]);
+  await expect(rows.nth(1).getByRole("button")).toBeFocused();
+  await main.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(rows.nth(1)).toContainText(before[1]!);
+  expect(await titles()).toEqual(before);
+
+  await rows.nth(1).getByRole("button").click();
+  await expect(rows.nth(1)).not.toContainText(before[1]!);
+  await page.reload();
+  await expect(rows).toHaveCount(5);
+  expect(await titles()).not.toContain(before[1]);
+  await section("Für dich").getByRole("link", { name: /^Alle 10 anzeigen/ }).click();
+  await expect(main.getByRole("listitem")).toHaveCount(10);
+  await expect(main.getByRole("listitem").last()).toContainText(before[1]!);
+  await page.goBack();
+
+  // Something new nearby makes room too, and does not come back right below.
+  await main.getByRole("button", { name: "Standort verwenden" }).click();
+  const fresh = rows.filter({ hasText: "Mal was Neues" });
+  const title = (await fresh.locator(".row-title").textContent())!;
+  await fresh.getByRole("button").click();
+  await expect(fresh.getByText(title, { exact: true })).toHaveCount(0);
+  await expect(section("In deiner Nähe").getByText(title, { exact: true })).toHaveCount(0);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    // Message and button share one line.
+    expect((await main.locator(".action-bar").boundingBox())!.height).toBeLessThan(90);
+  }
 });
 
 test("discover says that it is still looking while details of the visits are missing", async ({ page, wikidata }) => {
