@@ -44,7 +44,7 @@ export const en: Messages = {
     where: "Which exhibition are you in?",
     byName: "Search",
     seen: "Seen it before?",
-    seenText: "Say above where you are, or add earlier visits. Then you can find out here where you have come across a name or work before.",
+    seenText: "Add a few exhibitions you have been to. Then you can find out here where you have come across a name or work before.",
     checkedIn: "Checked in today",
     open: "View exhibition",
     other: "Another exhibition",
@@ -209,6 +209,7 @@ export const en: Messages = {
     venueUnknown: "I don't remember",
     run: (period) => `On show: ${period}`,
     someTime: "Some time while it was on",
+    noDate: "The visit is saved without an exact date.",
     outside: (period) => `The exhibition ran ${period}. Is the date right?`,
     invalid: "Please enter a valid date that is not in the future.",
     chooseVenue: "Please choose where you were.",
@@ -216,14 +217,15 @@ export const en: Messages = {
   history: {
     title: "Visits",
     add: "Add a past visit",
+    addShort: "Add",
     empty: "Your visits will appear here.",
     edit: "Edit",
     deleteTitle: "Delete visit?",
     deleteText: (title) => `“${title}” will be removed from your visits.`,
     backup: "Back up and transfer",
     backupText: "Your visits are stored on this device only. An export file lets you back them up or move them to another device.",
-    export: "Export visits",
-    import: "Import visits",
+    export: "Export",
+    import: "Import",
     imported: (added, skipped) =>
       `${n(added, "visit", "visits")} imported${skipped ? `, ${skipped} already there` : ""}.`,
     importErrors: {
@@ -231,6 +233,13 @@ export const en: Messages = {
       "newer-version": "This file comes from a newer version of the app. Nothing was imported.",
       "invalid-visit": "This file is damaged. Nothing was imported.",
     },
+  },
+  collect: {
+    title: "Where have you been?",
+    intro: "Search for a museum or city and tap what you have seen. You don’t need an exact date.",
+    pick: "Tap what you have seen.",
+    progress: (visits, names) => `${n(visits, "exhibition", "exhibitions")}${names ? `, ${n(names, "name", "names")} to look up` : ""}`,
+    done: "Done",
   },
   hints: {
     installTitle: "Add to your home screen",

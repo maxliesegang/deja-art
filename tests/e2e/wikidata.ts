@@ -10,6 +10,8 @@ const names: Record<string, Entry> = {
   Q104: { labels: { de: "Neues von Zoé" } },
   Q105: { labels: { de: "Etwas ganz anderes" } },
   Q106: { labels: { de: "Zwei Orte" } },
+  Q107: { labels: { de: "Kommt noch" } },
+  Q108: { labels: { de: "Über den Winter" } },
   Q901: { labels: { de: "Testland" } },
   Q200: { labels: { de: "Testmuseum", fr: "Musée du test" } },
   Q201: { labels: { de: "Zweites Haus" } },
@@ -29,6 +31,8 @@ const exhibitions: Record<string, { venues: string[]; start: string; end: string
   Q103: { venues: ["Q200", "Q201"], start: "2017-01-01", end: "2017-12-31", works: [], creators: [] },
   Q104: { venues: ["Q200"], start: `${year - 1}-01-01`, end: `${year + 1}-12-31`, works: [], creators: ["Q400"] },
   Q105: { venues: ["Q201"], start: `${year - 1}-01-01`, end: `${year + 1}-06-30`, works: [], creators: [] },
+  Q107: { venues: ["Q200"], start: `${year + 1}-02-01`, end: `${year + 1}-06-30`, works: [], creators: [] },
+  Q108: { venues: ["Q201"], start: "2018-09-20", end: "2019-03-10", works: [], creators: [] },
   Q106: { venues: ["Q200", "Q201"], start: `${year - 1}-01-01`, end: `${year + 1}-06-30`, works: [], creators: [] },
 };
 
@@ -67,7 +71,7 @@ function answer(query: string, many: boolean): object[] {
   }
   if (query.includes("wd:Q300 wdt:P608")) return exhibitionRows(["Q100", "Q101"]);
   if (query.includes("wd:Q301 wdt:P608")) return exhibitionRows(["Q100"]);
-  if (query.includes("wdt:P276 wd:Q200 ") && query.includes("wdt:P664 wd:Q200 ")) return exhibitionRows(["Q100", "Q102", "Q103", "Q105"]);
+  if (query.includes("wdt:P276 wd:Q200 ") && query.includes("wdt:P664 wd:Q200 ")) return exhibitionRows(["Q100", "Q102", "Q103", "Q105", "Q107"]);
   if (query.includes("wdt:P10661 wd:Q400 ")) return exhibitionRows(["Q100", "Q101"]);
   if (query.includes("wdt:P10661 wd:Q401 ")) return exhibitionRows(["Q100"]);
   if (query.includes("geof:distance") && query.includes("?until")) return exhibitionRows(["Q100", "Q103"]);

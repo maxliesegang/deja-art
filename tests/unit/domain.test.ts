@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "../../src/domain/backup";
 import { usefulDescription } from "../../src/domain/description";
-import { filterExhibitions, groupByPhase, mayBeOpen, organizersToShow, rankMatches, visitWindow } from "../../src/domain/exhibitions";
+import {
+  certainDate, filterExhibitions, groupByPhase, mayBeOpen, mayHaveOpened, organizersToShow, rankMatches, visitWindow, yearOfMonth,
+} from "../../src/domain/exhibitions";
 import { compareNewestFirst, formatFuzzyDate, formatMonths, fromWikidataTime, isValidFuzzyDate } from "../../src/domain/fuzzyDate";
 import { COARSENING_ERROR_KM, coarsen, distanceKm } from "../../src/domain/geo";
 import { pickLabel } from "../../src/domain/labels";
@@ -295,5 +297,38 @@ describe("being there now", () => {
     const visits = [visit("a", "Q1", today), later, visit("c", "Q3", "2026-06"), visit("d", "Q4", "2026-06-14")];
     expect(currentVisit(visits, today)?.id).toBe("b");
     expect(currentVisit(visits, "2026-06-16")).toBeNull();
+  });
+});
+
+describe("dates of earlier visits", () => {
+  const today = "2026-06-15";
+  const run = (start: string | null, end: string | null) => ({ start: date(start), end: date(end) });
+
+  it("claims only what the exhibition's dates prove", () => {
+    const certain = (start: string | null, end: string | null) => certainDate(run(start, end), today).value;
+    expect(certain("2019-02-01", "2019-06-30")).toBe("2019");
+    expect(certain("2019", "2019")).toBe("2019");
+    expect(certain("2019-02-03", "2019-02-20")).toBe("2019-02");
+    expect(certain("2019-02-03", "2019-02-03")).toBe("2019-02-03");
+    expect(certain("2018-09-20", "2019-03-10")).toBeNull();
+    // Still running: until today.
+    expect(certain("2026-02-01", "2027-01-10")).toBe("2026");
+    expect(certain("2025-11-01", "2026-12-01")).toBeNull();
+    expect(certain("2026-06-15", "2026-09-01")).toBe("2026-06");
+    expect(certain("2026-07-01", "2026-09-01")).toBeNull();
+    expect(certain(null, "2019-06-30")).toBeNull();
+  });
+
+  it("knows the year of a month if there is only one", () => {
+    const winter = run("2018-09-20", "2019-03-10");
+    expect(["09", "12", "01", "03", "06"].map((month) => yearOfMonth(winter, month))).toEqual(["2018", "2018", "2019", "2019", null]);
+    expect(yearOfMonth(run("2018-03-01", "2019-04-30"), "03")).toBeNull();
+    expect(yearOfMonth(run("2016-09-20", "2019-03-10"), "10")).toBeNull();
+    expect(yearOfMonth(run("2018-09-20", null), "10")).toBeNull();
+  });
+
+  it("allows visits from the first day on", () => {
+    expect([run("2026-06-15", null), run("2026-06-16", null), run("2026", null), run(null, null), run("2027", "2027")]
+      .map((period) => mayHaveOpened(period, today))).toEqual([true, false, true, true, false]);
   });
 });

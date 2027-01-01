@@ -106,6 +106,10 @@ export function App() {
   const lastTab = useRef("home");
   if (tabs.some(({ page }) => page === route.page)) lastTab.current = route.page;
   const activeTab = lastTab.current;
+  // Back to where adding visits began, which now shows them or can search them.
+  const collected = tabs.find(({ page }) => page === activeTab)?.href ?? paths.home;
+  const collectOpened = useRef(false);
+  if (route.page === "collect") collectOpened.current = true;
   // The other pages name the window after their heading, see PageHead.
   useEffect(() => {
     if (route.page === "home") document.title = `${t.nav.home} · ${APP_NAME}`;
@@ -134,6 +138,12 @@ export function App() {
           <div hidden={route.page !== "home"}><HomePage onFindExhibition={(query) => setAsked({ query })} /></div>
           <div hidden={route.page !== "exhibitions"}><ExhibitionsPage asked={asked} /></div>
           <div hidden={route.page !== "discover"}><DiscoverPage active={route.page === "discover"} list={route.page === "discover" ? route.list : null} /></div>
+          {collectOpened.current && (
+            <div hidden={route.page !== "collect" || route.place !== null}><ExhibitionsPage collect={collected} /></div>
+          )}
+          {route.page === "collect" && route.place && (
+            <div key={`collect ${route.place.id}`}><PlacePage {...route.place} collect={collected} /></div>
+          )}
           {route.page === "nearby" && <div><NearbyPage /></div>}
           {route.page === "exhibition" && <div key={route.id}><ExhibitionPage id={route.id} /></div>}
           {route.page === "place" && (

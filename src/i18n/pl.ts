@@ -45,7 +45,7 @@ export const pl: Messages = {
     where: "Na jakiej wystawie jesteś?",
     byName: "Szukaj",
     seen: "Skądś to znasz?",
-    seenText: "Podaj wyżej, gdzie jesteś, lub dodaj wcześniejsze wizyty. Potem sprawdzisz tutaj, gdzie dane nazwisko lub dzieło już się pojawiło.",
+    seenText: "Dodaj kilka wcześniejszych wystaw. Potem sprawdzisz tutaj, gdzie dane nazwisko lub dzieło już się pojawiło.",
     checkedIn: "Dzisiaj tu jesteś",
     open: "Zobacz wystawę",
     other: "Inna wystawa",
@@ -207,6 +207,7 @@ export const pl: Messages = {
     venueUnknown: "Nie pamiętam",
     run: (period) => `Czas trwania: ${period}`,
     someTime: "W trakcie trwania wystawy",
+    noDate: "Wizyta zostanie zapisana bez dokładnej daty.",
     outside: (period) => `Czy data się zgadza? Czas trwania wystawy: ${period}`,
     invalid: "Podaj prawidłową datę, która nie leży w przyszłości.",
     chooseVenue: "Wybierz miejsce wizyty.",
@@ -214,14 +215,15 @@ export const pl: Messages = {
   history: {
     title: "Wizyty",
     add: "Dodaj wcześniejszą wizytę",
+    addShort: "Dodaj",
     empty: "Tutaj pojawią się twoje wizyty.",
     edit: "Edytuj",
     deleteTitle: "Usunąć wizytę?",
     deleteText: (title) => `„${title}” zniknie z twoich wizyt.`,
     backup: "Kopia i przenoszenie",
     backupText: "Twoje wizyty są tylko na tym urządzeniu. Plik eksportu pozwala zrobić kopię lub przenieść je na inne urządzenie.",
-    export: "Eksportuj wizyty",
-    import: "Importuj wizyty",
+    export: "Eksportuj",
+    import: "Importuj",
     imported: (added, skipped) =>
       `Zaimportowane wizyty: ${added}${skipped ? `, już obecne: ${skipped}` : ""}.`,
     importErrors: {
@@ -229,6 +231,13 @@ export const pl: Messages = {
       "newer-version": "Plik pochodzi z nowszej wersji aplikacji. Niczego nie zaimportowano.",
       "invalid-visit": "Plik jest uszkodzony. Niczego nie zaimportowano.",
     },
+  },
+  collect: {
+    title: "Jakie wystawy już znasz?",
+    intro: "Wyszukaj muzeum lub miasto i dotknij wystaw, które znasz. Dokładna data nie jest potrzebna.",
+    pick: "Dotknij wystaw, które znasz.",
+    progress: (visits, names) => `${exhibitions(visits)}${names ? `, ${n(names, "nazwisko", "nazwiska", "nazwisk")} do sprawdzenia` : ""}`,
+    done: "Gotowe",
   },
   hints: {
     installTitle: "Dodaj do ekranu głównego",

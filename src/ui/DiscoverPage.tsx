@@ -361,7 +361,7 @@ function NoMatches() {
   return (
     <>
       <p>{t.discover.noVisits}</p>
-      <a className="button" href={paths.exhibitions} data-focus="search">{t.history.add}</a>
+      <a className="button" href={paths.collect}>{t.history.add}</a>
     </>
   );
 }

@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button, Label, Radio, RadioGroup } from "react-aria-components";
-import { dateRange, isValidFuzzyDate, todayIso } from "../domain/fuzzyDate";
+import { certainDate, mayBeOpen, yearOfMonth } from "../domain/exhibitions";
+import { dateRange, isValidFuzzyDate, todayIso, UNKNOWN_DATE } from "../domain/fuzzyDate";
 import { localeOf } from "../domain/locale";
 import type { ExhibitionBase, FuzzyDate, Qid, Visit } from "../domain/types";
 import { deleteVisit, updateVisit } from "../services/visits";
@@ -27,14 +28,21 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
 }) {
   const { t, lang, format } = useApp();
   const today = todayIso();
-  // Nobody was at a past exhibition today, so start with the year it opened.
+  const form = useRef<HTMLFormElement>(null);
   const end = exhibition && dateRange(exhibition.end);
-  const opened = !initial && end && end.last < today ? (exhibition.start.value ?? exhibition.end.value) : null;
-  const start = initial?.date.value ?? opened ?? today;
-  const [precision, setPrecision] = useState(initial?.date.precision ?? (opened ? "year" : "day"));
-  const [day, setDay] = useState(start.length === 10 ? start : today);
-  const [month, setMonth] = useState(start.slice(5, 7) || today.slice(5, 7));
-  const [year, setYear] = useState(start.slice(0, 4));
+  const over = end != null && end.last < today;
+  // Only what is certain is filled in. An invented day would be saved by whoever does not look closely.
+  const certain = exhibition ? certainDate(exhibition, today) : UNKNOWN_DATE;
+  const suggested: FuzzyDate = !exhibition || !over && (mayBeOpen(exhibition, today) || exhibition.start.value === null)
+    ? { value: today, precision: "day" } : certain;
+  const { value, precision: known } = initial?.date ?? suggested;
+  const base = value ?? certain.value;
+  const fallback = base === null && !over ? today : "";
+  const [precision, setPrecision] = useState(known);
+  const [day, setDay] = useState(base?.length === 10 ? base : over ? "" : today);
+  const [month, setMonth] = useState((base ?? fallback).slice(5, 7));
+  const [year, setYear] = useState((base ?? fallback).slice(0, 4));
+  const [ownYear, setOwnYear] = useState(Boolean(initial?.date.value));
   const venues = exhibition?.venues ?? [];
   const mustChoose = venues.length > 1;
   const [venue, setVenue] = useState<string | null>(
@@ -56,7 +64,11 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
   const outside = valid && range && ((from && range.last < from.first) || (end && range.first > end.last));
 
   const save = () => {
-    if (!valid) return setError(t.visit.invalid);
+    if (!valid) {
+      const fields = [...(form.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(".fields input, .fields select") ?? [])];
+      (fields.find((field) => !field.value) ?? fields.at(-1))?.focus();
+      return setError(t.visit.invalid);
+    }
     if (venue === null) return setError(t.visit.chooseVenue);
     onSave({
       date,
@@ -67,10 +79,19 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
     onClose();
   };
 
+  // In "Sept. 2025 to March 2026", the month already tells the year.
+  const chooseMonth = (value: string) => {
+    setMonth(value);
+    const only = exhibition && yearOfMonth(exhibition, value);
+    if (only && !ownYear) setYear(only);
+  };
+  const years = [...new Set([exhibition?.start.value?.slice(0, 4), exhibition?.end.value?.slice(0, 4)])].filter(Boolean).join(" / ");
+
   const monthName = new Intl.DateTimeFormat(localeOf(lang), { month: "long", timeZone: "UTC" });
   return (
     <Sheet title={checkIn ? t.visit.whereNow : t.visit.title} isOpen onClose={onClose}>
       <form
+        ref={form}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -91,8 +112,9 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
           </div>
         </RadioGroup>}
 
-        {!checkIn && precision !== "unknown" && (
+        {!checkIn && (
           <div className="fields">
+            {precision === "unknown" && <p className="muted">{t.visit.noDate}</p>}
             {precision === "day" && (
               <div>
                 <label htmlFor={`${ids}d`}>{t.visit.day}</label>
@@ -102,7 +124,8 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
             {precision === "month" && (
               <div>
                 <label htmlFor={`${ids}m`}>{t.visit.month}</label>
-                <select id={`${ids}m`} value={month} onChange={(e) => setMonth(e.target.value)}>
+                <select id={`${ids}m`} value={month} onChange={(e) => chooseMonth(e.target.value)}>
+                  {!month && <option value="">–</option>}
                   {Array.from({ length: 12 }, (_, i) => (
                     <option key={i} value={String(i + 1).padStart(2, "0")}>
                       {monthName.format(new Date(Date.UTC(2000, i, 1)))}
@@ -111,12 +134,12 @@ export function VisitDialog({ exhibition, initial, checkIn, onSave, onDelete, on
                 </select>
               </div>
             )}
-            {precision !== "day" && (
+            {(precision === "month" || precision === "year") && (
               <div>
                 <label htmlFor={`${ids}y`}>{t.visit.year}</label>
                 <input
-                  id={`${ids}y`} inputMode="numeric" maxLength={4} value={year}
-                  onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))}
+                  id={`${ids}y`} inputMode="numeric" autoComplete="off" maxLength={4} value={year} placeholder={years}
+                  onChange={(e) => { setYear(e.target.value.replace(/\D/g, "")); setOwnYear(true); }}
                 />
               </div>
             )}

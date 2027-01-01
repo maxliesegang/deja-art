@@ -41,7 +41,7 @@ export const fr: Messages = {
     where: "Dans quelle exposition êtes-vous ?",
     byName: "Chercher",
     seen: "Déjà vu ?",
-    seenText: "Indiquez ci-dessus où vous êtes ou ajoutez des visites passées. Vous pourrez ensuite retrouver ici où vous avez déjà croisé un nom ou une œuvre.",
+    seenText: "Ajoutez quelques expositions passées. Vous pourrez ensuite retrouver ici où vous avez déjà croisé un nom ou une œuvre.",
     checkedIn: "Visite du jour",
     open: "Voir l’exposition",
     other: "Autre exposition",
@@ -206,6 +206,7 @@ export const fr: Messages = {
     venueUnknown: "Je ne sais plus",
     run: (period) => `Exposition : ${period}`,
     someTime: "À un moment pendant l’exposition",
+    noDate: "La visite est enregistrée sans date précise.",
     outside: (period) => `Dates de l’exposition : ${period}. La date est-elle correcte ?`,
     invalid: "Indiquez une date valide qui n’est pas dans le futur.",
     chooseVenue: "Indiquez où vous étiez.",
@@ -213,14 +214,15 @@ export const fr: Messages = {
   history: {
     title: "Visites",
     add: "Ajouter une visite passée",
+    addShort: "Ajouter",
     empty: "Vos visites apparaîtront ici.",
     edit: "Modifier",
     deleteTitle: "Supprimer la visite ?",
     deleteText: (title) => `« ${title} » sera retirée de vos visites.`,
     backup: "Sauvegarder et transférer",
     backupText: "Vos visites se trouvent uniquement sur cet appareil. Un fichier d’export permet de les sauvegarder ou de les transférer sur un autre appareil.",
-    export: "Exporter les visites",
-    import: "Importer des visites",
+    export: "Exporter",
+    import: "Importer",
     imported: (added, skipped) =>
       `${n(added, "visite importée", "visites importées")}${skipped ? `, ${skipped} déjà présente${skipped > 1 ? "s" : ""}` : ""}.`,
     importErrors: {
@@ -228,6 +230,13 @@ export const fr: Messages = {
       "newer-version": "Ce fichier vient d’une version plus récente de l’application. Rien n’a été importé.",
       "invalid-visit": "Ce fichier est endommagé. Rien n’a été importé.",
     },
+  },
+  collect: {
+    title: "Qu’avez-vous déjà vu ?",
+    intro: "Cherchez un musée ou une ville et touchez ce que vous avez vu. Pas besoin de date précise.",
+    pick: "Touchez ce que vous avez vu.",
+    progress: (visits, names) => `${n(visits, "exposition", "expositions")}${names ? `, ${n(names, "nom", "noms")} à rechercher` : ""}`,
+    done: "Terminé",
   },
   hints: {
     installTitle: "Sur l’écran d’accueil",

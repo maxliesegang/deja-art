@@ -42,7 +42,7 @@ export const de = {
     where: "In welcher Ausstellung bist du?",
     byName: "Suchen",
     seen: "Schon mal gesehen?",
-    seenText: "Sag oben, wo du bist, oder trag frühere Besuche nach. Danach findest du hier heraus, wo dir ein Name oder Werk schon begegnet ist.",
+    seenText: "Trag ein paar frühere Ausstellungen ein. Danach findest du hier heraus, wo dir ein Name oder Werk schon begegnet ist.",
     checkedIn: "Heute eingecheckt",
     open: "Zur Ausstellung",
     other: "Andere Ausstellung",
@@ -212,6 +212,7 @@ export const de = {
     venueUnknown: "Weiß ich nicht mehr",
     run: (period: string) => `Laufzeit: ${period}`,
     someTime: "Irgendwann während der Laufzeit",
+    noDate: "Der Besuch wird ohne genaues Datum gespeichert.",
     outside: (period: string) => `Die Ausstellung lief ${period}. Stimmt das Datum?`,
     invalid: "Bitte gib ein gültiges Datum an, das nicht in der Zukunft liegt.",
     chooseVenue: "Bitte wähle aus, wo du warst.",
@@ -219,14 +220,16 @@ export const de = {
   history: {
     title: "Besuche",
     add: "Besuch nachtragen",
+    /** Next to the title "Visits". */
+    addShort: "Nachtragen",
     empty: "Hier erscheinen deine Besuche.",
     edit: "Bearbeiten",
     deleteTitle: "Besuch löschen?",
     deleteText: (title: string) => `„${title}“ wird aus deinen Besuchen entfernt.`,
     backup: "Sichern und übertragen",
     backupText: "Deine Besuche liegen nur auf diesem Gerät. Mit einer Exportdatei kannst du sie sichern oder auf ein anderes Gerät übertragen.",
-    export: "Besuche exportieren",
-    import: "Besuche importieren",
+    export: "Exportieren",
+    import: "Importieren",
     imported: (added: number, skipped: number) =>
       `${n(added, "Besuch", "Besuche")} importiert${skipped ? `, ${skipped} schon vorhanden` : ""}.`,
     importErrors: {
@@ -234,6 +237,14 @@ export const de = {
       "newer-version": "Die Datei stammt aus einer neueren Version der App. Es wurde nichts importiert.",
       "invalid-visit": "Die Datei ist beschädigt. Es wurde nichts importiert.",
     },
+  },
+  /** Adding several earlier visits at once. */
+  collect: {
+    title: "Wo warst du schon?",
+    intro: "Such ein Museum oder eine Stadt und tipp an, was du gesehen hast. Ein genaues Datum brauchst du nicht.",
+    pick: "Tipp an, was du gesehen hast.",
+    progress: (visits: number, names: number) => `${n(visits, "Ausstellung", "Ausstellungen")}${names ? `, ${n(names, "Name", "Namen")} zum Nachschlagen` : ""}`,
+    done: "Fertig",
   },
   hints: {
     installTitle: "Auf den Startbildschirm",

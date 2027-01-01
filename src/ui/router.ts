@@ -11,6 +11,8 @@ export type Route =
   | { page: "home" }
   | { page: "exhibitions" }
   | { page: "nearby" }
+  /** Adding several earlier visits at once; with a place, its exhibitions to choose from. */
+  | { page: "collect"; place: { kind: PlaceKind; id: Qid } | null }
   | { page: "discover"; list: DiscoverList | null }
   | { page: "exhibition"; id: Qid }
   | { page: "place"; kind: PlaceKind; id: Qid }
@@ -23,6 +25,8 @@ export const paths = {
   home: "#/",
   exhibitions: "#/exhibitions",
   nearby: "#/nearby",
+  collect: "#/collect",
+  collectAt: (kind: PlaceKind, id: Qid) => `#/collect/${kind === "city" ? "cities" : "museums"}/${id}`,
   discover: "#/discover",
   discoverList: (list: DiscoverList) => `#/discover/${list}`,
   exhibition: (id: Qid) => `#/exhibitions/${id}`,
@@ -34,7 +38,7 @@ export const paths = {
 };
 
 export function parseRoute(hash: string): Route {
-  const [first, second] = hash.replace(/^#\/?/, "").split("/");
+  const [first, second, third] = hash.replace(/^#\/?/, "").split("/");
   if (first === "exhibitions") {
     return isValidQid(second) ? { page: "exhibition", id: second } : { page: "exhibitions" };
   }
@@ -48,6 +52,10 @@ export function parseRoute(hash: string): Route {
     return isValidQid(second)
       ? { page: "place", kind: first === "cities" ? "city" : "museum", id: second }
       : { page: "exhibitions" };
+  }
+  if (first === "collect") {
+    const kind = second === "cities" ? "city" : second === "museums" ? "museum" : null;
+    return { page: first, place: kind && isValidQid(third) ? { kind, id: third } : null };
   }
   if (first === "discover") return { page: first, list: DISCOVER_LISTS.find((list) => list === second) ?? null };
   if (first === "nearby" || first === "history" || first === "more") return { page: first };

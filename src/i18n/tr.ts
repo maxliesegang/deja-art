@@ -43,7 +43,7 @@ export const tr: Messages = {
     where: "Hangi sergidesin?",
     byName: "Ara",
     seen: "Daha önce gördün mü?",
-    seenText: "Yukarıda nerede olduğunu belirt veya eski ziyaretlerini ekle. Sonra bir isimle ya da eserle daha önce nerede karşılaştığını burada bulabilirsin.",
+    seenText: "Daha önce gördüğün birkaç sergiyi ekle. Sonra bir isimle ya da eserle nerede karşılaştığını burada bulabilirsin.",
     checkedIn: "Bugün buradasın",
     open: "Sergiye git",
     other: "Başka bir sergi",
@@ -204,6 +204,7 @@ export const tr: Messages = {
     venueUnknown: "Hatırlamıyorum",
     run: (period) => `Sergi dönemi: ${period}`,
     someTime: "Sergi açıkken bir ara",
+    noDate: "Ziyaret, kesin tarih olmadan kaydedilir.",
     outside: (period) => `Serginin tarihleri: ${period}. Girdiğin tarih doğru mu?`,
     invalid: "Lütfen gelecekte olmayan, geçerli bir tarih gir.",
     chooseVenue: "Lütfen nerede olduğunu seç.",
@@ -211,14 +212,15 @@ export const tr: Messages = {
   history: {
     title: "Ziyaretler",
     add: "Eski bir ziyaret ekle",
+    addShort: "Ekle",
     empty: "Ziyaretlerin burada görünecek.",
     edit: "Düzenle",
     deleteTitle: "Ziyaret silinsin mi?",
     deleteText: (title) => `“${title}” ziyaretlerinden kaldırılacak.`,
     backup: "Yedekle ve aktar",
     backupText: "Ziyaretlerin yalnızca bu cihazda duruyor. Dışa aktarma dosyasıyla onları yedekleyebilir veya başka bir cihaza taşıyabilirsin.",
-    export: "Ziyaretleri dışa aktar",
-    import: "Ziyaretleri içe aktar",
+    export: "Dışa aktar",
+    import: "İçe aktar",
     imported: (added, skipped) =>
       `${added} ziyaret içe aktarıldı${skipped ? `, ${skipped} ziyaret zaten vardı` : ""}.`,
     importErrors: {
@@ -226,6 +228,13 @@ export const tr: Messages = {
       "newer-version": "Bu dosya uygulamanın daha yeni bir sürümünden. Hiçbir şey içe aktarılmadı.",
       "invalid-visit": "Dosya bozuk. Hiçbir şey içe aktarılmadı.",
     },
+  },
+  collect: {
+    title: "Hangi sergileri gördün?",
+    intro: "Bir müze veya şehir ara ve gördüğün sergilere dokun. Kesin tarih gerekmez.",
+    pick: "Gördüğün sergilere dokun.",
+    progress: (visits, names) => `${visits} sergi${names ? `, aranabilecek ${names} isim` : ""}`,
+    done: "Bitti",
   },
   hints: {
     installTitle: "Ana ekrana ekle",

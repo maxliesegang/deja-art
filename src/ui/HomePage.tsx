@@ -1,4 +1,4 @@
-import { CaretRightIcon, MagnifyingGlassIcon, NavigationArrowIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, MagnifyingGlassIcon, NavigationArrowIcon, PlusIcon } from "@phosphor-icons/react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { APP_NAME } from "../config";
 import { MIN_QUERY_LENGTH, search, type CreatorHit } from "../domain/search";
@@ -51,8 +51,13 @@ export function HomePage({ onFindExhibition }: { onFindExhibition: (query: strin
 
         {library && (
           <section className="seen">
-            <h2 className={active ? "visually-hidden" : undefined}>{t.home.seen}</h2>
-            {visited.size === 0 ? <><p>{t.home.seenText}</p><AddVisit /></> : (
+            <h2 className={active ? "visually-hidden" : undefined}>{visited.size === 0 ? t.collect.title : t.home.seen}</h2>
+            {visited.size === 0 ? (
+              <>
+                <p>{t.home.seenText}</p>
+                <a className="button primary" href={paths.collect}><PlusIcon size={20} weight="bold" aria-hidden="true" /> {t.history.add}</a>
+              </>
+            ) : (
               <>
                 <SearchInput big label={t.search.placeholder} value={input} onChange={setInput} />
                 {active ? (
@@ -159,11 +164,6 @@ function FindExhibition() {
       <p className="note">{t.nearby.note}</p>
     </>
   );
-}
-
-function AddVisit() {
-  const { t } = useApp();
-  return <a className="button" href={paths.exhibitions} data-focus="search">{t.history.add}</a>;
 }
 
 function CreatorCard({ hit }: { hit: CreatorHit }) {

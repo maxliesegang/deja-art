@@ -39,16 +39,19 @@ export function HistoryPage() {
 
   return (
     <>
-      <PageHead tone="brand" title={t.history.title}>
-        <a className="button" href={paths.exhibitions} data-focus="search">
-          <PlusIcon size={20} weight="bold" aria-hidden="true" /> {t.history.add}
+      <PageHead tone="brand" title={t.history.title} action={visits.length > 0 && (
+        <a className="button" href={paths.collect} aria-label={t.history.add}>
+          <PlusIcon size={20} weight="bold" aria-hidden="true" /> {t.history.addShort}
         </a>
-      </PageHead>
+      )} />
       <div className="content">
         {!library && <Loading />}
         {library && visits.length === 0 && (
           <EmptyState>
             <p>{t.history.empty}</p>
+            <a className="button primary" href={paths.collect}>
+              <PlusIcon size={20} weight="bold" aria-hidden="true" /> {t.history.add}
+            </a>
           </EmptyState>
         )}
         {visits.length > 0 && (
@@ -77,9 +80,11 @@ export function HistoryPage() {
             <SectionTitle>{t.history.backup}</SectionTitle>
             <p>{t.history.backupText}</p>
             <div className="actions">
-              <Button className="button" isDisabled={visits.length === 0} onPress={() => void exportVisits()}>
-                <DownloadSimpleIcon size={20} aria-hidden="true" /> {t.history.export}
-              </Button>
+              {visits.length > 0 && (
+                <Button className="button" onPress={() => void exportVisits()}>
+                  <DownloadSimpleIcon size={20} aria-hidden="true" /> {t.history.export}
+                </Button>
+              )}
               <FileTrigger
                 acceptedFileTypes={["application/json", ".json"]}
                 onSelect={(files) => void importFile(files?.[0])}

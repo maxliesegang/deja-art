@@ -29,6 +29,30 @@ export function visitWindow({ start, end }: Period, today: string): Period | nul
   return start.value === null && past.value === null ? null : { start, end: past };
 }
 
+/** What the exhibition's dates alone say about an earlier visit. Never claims more than is certain: a run across two years leaves the date open. */
+export function certainDate({ start, end }: Period, today: string): FuzzyDate {
+  const first = dateRange(start)?.first;
+  const ended = dateRange(end)?.last ?? today;
+  const last = ended < today ? ended : today;
+  if (!first || first > last) return UNKNOWN_DATE;
+  // Today would be a check-in.
+  if (first === last && last < today) return { value: first, precision: "day" };
+  if (first.slice(0, 7) === last.slice(0, 7)) return { value: first.slice(0, 7), precision: "month" };
+  return first.slice(0, 4) === last.slice(0, 4) ? { value: first.slice(0, 4), precision: "year" } : UNKNOWN_DATE;
+}
+
+/** The only year in which the exhibition was open in this month ("01" to "12"), or null. */
+export function yearOfMonth({ start, end }: Period, month: string): string | null {
+  const first = dateRange(start)?.first.slice(0, 7);
+  const last = dateRange(end)?.last.slice(0, 7);
+  if (!first || !last) return null;
+  const years = [...new Set([first.slice(0, 4), last.slice(0, 4)])];
+  // In a run of three years or more, every month comes up more than once.
+  if (Number(years.at(-1)) - Number(years[0]) > 1) return null;
+  const open = years.filter((year) => `${year}-${month}` >= first && `${year}-${month}` <= last);
+  return open.length === 1 ? open[0]! : null;
+}
+
 const MAX_YEARS = 10;
 
 /** Not permanent: some collection displays have an end date like 2090. */
@@ -47,6 +71,12 @@ export function mayBeOpen(exhibition: ExhibitionBase, today: string): boolean {
   const start = dateRange(exhibition.start);
   const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
   return exhibition.end.value === null && start !== null && start.first <= today && start.last >= yearAgo;
+}
+
+/** Whether a visit is possible at all. Without a start date, nothing speaks against it. */
+export function mayHaveOpened({ start }: Period, today: string): boolean {
+  const first = dateRange(start)?.first;
+  return !first || first <= today;
 }
 
 const ORDER: Phase[] = ["running", "upcoming", "past", "undated"];

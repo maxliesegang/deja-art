@@ -100,5 +100,15 @@ export function syncVisited(): Promise<void> {
   });
 }
 
+const SOON_MS = 1000;
+let soon: ReturnType<typeof setTimeout> | undefined;
+
+/** For several visits in a row: waits for a pause, so that they share their requests. */
+export function syncVisitedSoon(): void {
+  clearTimeout(soon);
+  // A run that had already started does not know the latest visits, hence the second one.
+  soon = setTimeout(() => { syncVisited().then(syncVisited).catch(() => undefined); }, SOON_MS);
+}
+
 /** Makes a search result available on its own page right away. */
 export const rememberExhibition = (base: ExhibitionBase) => saveBases([base]);

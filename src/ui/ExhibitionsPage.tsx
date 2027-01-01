@@ -2,18 +2,23 @@ import { CaretRightIcon, MagnifyingGlassIcon, NavigationArrowIcon } from "@phosp
 import { useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { MAX_RECENT_CITIES } from "../config";
-import { rankMatches } from "../domain/exhibitions";
+import { mayHaveOpened, rankMatches } from "../domain/exhibitions";
+import type { ExhibitionBase } from "../domain/types";
 import { recentCities } from "../storage/db";
 import { searchEverything, type SearchResults } from "../wikidata/api";
-import { Loading, Notice, PageHead, PlaceRow, SearchInput, SectionTitle } from "./components";
+import { CollectBar, CollectRows } from "./Collect";
+import { Loading, MoreList, Notice, PageHead, PlaceRow, SearchInput, SectionTitle } from "./components";
 import { useApp } from "./context";
 import { ExhibitionRows } from "./ExhibitionList";
-import { useLive, useTask } from "./hooks";
+import { useLive, useTask, useToday } from "./hooks";
 import { paths } from "./router";
 
-export function ExhibitionsPage({ asked }: {
+/** Finds exhibitions, either to open one or, with `collect`, to tick off those already visited. */
+export function ExhibitionsPage({ asked = null, collect }: {
   /** A search brought along from the start page; a new object starts it again. */
-  asked: { query: string } | null;
+  asked?: { query: string } | null;
+  /** Where to go when done. */
+  collect?: string;
 }) {
   const { t, lang, format } = useApp();
   const [input, setInput] = useState("");
@@ -45,7 +50,8 @@ export function ExhibitionsPage({ asked }: {
 
   return (
     <>
-      <PageHead back tone="brand" title={t.exhibitions.title}>
+      <PageHead back tone="brand" title={collect ? t.collect.title : t.exhibitions.title}>
+        {collect && <p>{t.collect.intro}</p>}
         <div className="finder" ref={finder}>
           <SearchInput label={t.exhibitions.field} value={input} onChange={change} onSubmit={submit} />
           <Button className="button primary" aria-label={t.exhibitions.search} onPress={submit}>
@@ -54,22 +60,58 @@ export function ExhibitionsPage({ asked }: {
         </div>
       </PageHead>
       <div className="content">
-        {task.state === "idle" && <Shortcuts />}
+        {task.state === "idle" && (collect ? <CollectShortcuts /> : <Shortcuts />)}
         {task.state === "running" && <Loading>{t.exhibitions.searching}</Loading>}
         {task.state === "failed" && (
           <Notice tone="error" onRetry={() => run(searched)}>{format.error(task.error)}</Notice>
         )}
         {task.state === "done" && (
-          <Results key={searched} query={searched} results={task.value} onRetry={() => run(searched)} />
+          <Results key={searched} collect={collect !== undefined} query={searched} results={task.value} onRetry={() => run(searched)} />
         )}
       </div>
+      {collect && <CollectBar done={collect} />}
+    </>
+  );
+}
+
+/** Museums nearby appear right here, so that nobody leaves the page before having added something. */
+function CollectShortcuts() {
+  const { t, format, nearby: { task, radius, locationError, locate } } = useApp();
+  if (task.state === "running") return <Loading>{t.nearby.locating}</Loading>;
+  return (
+    <>
+      {locationError && <Notice tone="error">{t.nearby[locationError]}</Notice>}
+      {task.state === "failed" && <Notice tone="error" onRetry={() => locate(radius)}>{format.error(task.error)}</Notice>}
+      {task.state === "done" && !locationError ? (
+        <section>
+          <SectionTitle>{t.nearby.title}</SectionTitle>
+          {task.value.venues.length === 0 && <p>{t.nearby.none(radius)}</p>}
+          <MoreList className="rows" items={task.value.venues} name="collect" step={10}>
+            {(venue) => (
+              <li key={venue.id}>
+                <PlaceRow
+                  href={paths.collectAt("museum", venue.id)} title={format.name(venue)} detail={t.nearby.count(venue.exhibitionCount)}
+                  end={<strong className="distance">{format.distance(venue.distanceKm)}</strong>}
+                />
+              </li>
+            )}
+          </MoreList>
+        </section>
+      ) : (
+        <div className="option">
+          <Button className="button" onPress={() => locate()}>
+            <NavigationArrowIcon size={22} weight="fill" aria-hidden="true" /> {t.nearby.title}
+          </Button>
+          <p className="note">{t.nearby.note}</p>
+        </div>
+      )}
+      <RecentCities to={paths.collectAt} />
     </>
   );
 }
 
 function Shortcuts() {
-  const { t, format, nearby } = useApp();
-  const cities = useLive(() => recentCities(MAX_RECENT_CITIES), "recent");
+  const { t, nearby } = useApp();
   return (
     <>
       <a className="row" href={paths.nearby} onClick={() => nearby.locate()}>
@@ -77,23 +119,34 @@ function Shortcuts() {
         <span className="row-title">{t.nearby.title}</span>
         <CaretRightIcon size={20} aria-hidden="true" />
       </a>
-      {cities && cities.length > 0 && (
-        <section>
-          <SectionTitle>{t.exhibitions.recent}</SectionTitle>
-          <ul className="rows">
-            {cities.map((city) => (
-              <li key={city.key}><PlaceRow icon href={paths.place("city", city.id)} title={format.name(city)} /></li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <RecentCities to={paths.place} />
     </>
   );
 }
 
-function Results({ query, results, onRetry }: { query: string; results: SearchResults; onRetry: () => void }) {
+function RecentCities({ to }: { to: typeof paths.place }) {
   const { t, format } = useApp();
-  const { cities, museums, exhibitions, similar, error } = results;
+  const cities = useLive(() => recentCities(MAX_RECENT_CITIES), "recent");
+  if (!cities || cities.length === 0) return null;
+  return (
+    <section>
+      <SectionTitle>{t.exhibitions.recent}</SectionTitle>
+      <ul className="rows">
+        {cities.map((city) => (
+          <li key={city.key}><PlaceRow icon href={to("city", city.id)} title={format.name(city)} /></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Results({ query, results, collect, onRetry }: { query: string; results: SearchResults; collect: boolean; onRetry: () => void }) {
+  const { t, format } = useApp();
+  const { cities, museums, similar, error } = results;
+  const today = useToday();
+  const exhibitions = collect ? results.exhibitions.filter((item) => mayHaveOpened(item, today)) : results.exhibitions;
+  const to = collect ? paths.collectAt : paths.place;
+  const rows = (items: ExhibitionBase[]) => (collect ? <CollectRows exhibitions={items} ranked /> : <ExhibitionRows items={items} />);
   const ranked = rankMatches(exhibitions, query);
   const { direct, other } = similar ? { direct: [...ranked.direct, ...ranked.other], other: [] } : ranked;
   const nothing = cities.length + museums.length + exhibitions.length === 0;
@@ -113,7 +166,7 @@ function Results({ query, results, onRetry }: { query: string; results: SearchRe
               <li key={city.id}>
                 <PlaceRow
                   icon
-                  href={paths.place("city", city.id)}
+                  href={to("city", city.id)}
                   title={t.exhibitions.allIn(format.name(city))}
                   detail={city.description}
                 />
@@ -122,7 +175,7 @@ function Results({ query, results, onRetry }: { query: string; results: SearchRe
             {museums.map((museum) => (
               <li key={museum.id}>
                 <PlaceRow
-                  href={paths.place("museum", museum.id)}
+                  href={to("museum", museum.id)}
                   title={format.name(museum)}
                   detail={t.nearby.count(museum.exhibitionCount)}
                 />
@@ -134,14 +187,14 @@ function Results({ query, results, onRetry }: { query: string; results: SearchRe
       {direct.length > 0 && (
         <section>
           <SectionTitle count={direct.length}>{t.exhibitions.list}</SectionTitle>
-          <ExhibitionRows items={direct} />
+          {rows(direct)}
         </section>
       )}
       {other.length > 0 && (
         <section>
           <SectionTitle>{t.exhibitions.related}</SectionTitle>
           <p className="muted">{t.exhibitions.relatedText(query)}</p>
-          <ExhibitionRows items={other} />
+          {rows(other)}
         </section>
       )}
     </>

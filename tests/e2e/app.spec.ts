@@ -146,7 +146,7 @@ test("export, delete everything, import twice", async ({ page, isMobile }) => {
   await tab(page, "Besuche");
   const before = await page.locator(".history").innerText();
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Besuche exportieren" }).click();
+  await page.getByRole("button", { name: "Exportieren" }).click();
   const file = await (await downloading).path();
   expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({ version: 1 });
 
@@ -399,7 +399,7 @@ for (const [code, language, title] of [
     await expect(page.locator("html")).toHaveAttribute("lang", code);
     await expect(page.locator("html")).toHaveAttribute("dir", code === "ar" ? "rtl" : "ltr");
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of ["#/", "#/nearby", "#/discover", "#/discover/all", "#/discover/nearby", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/more"]) {
+    for (const path of ["#/", "#/nearby", "#/discover", "#/discover/all", "#/discover/nearby", "#/exhibitions", "#/exhibitions/Q100", "#/cities/Q900", "#/museums/Q200", "#/artists/Q400", "#/history", "#/collect", "#/collect/museums/Q200", "#/more"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
@@ -745,4 +745,107 @@ test("an exhibition shows the number of works next to a name", async ({ page }) 
   await expect(names.locator(".count").first()).toHaveText(/^\d+$/);
   // Nothing is recorded for Ida, so there is no number.
   await expect(names.getByRole("link", { name: "Ida Ohnewerk", exact: true })).toBeVisible();
+});
+
+test("several earlier visits are added in a row and can be searched right away", async ({ page, wikidata }) => {
+  await page.goto("#/");
+  await page.getByRole("link", { name: "Besuch nachtragen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Wo warst du schon?" })).toBeFocused();
+  const visible = page.getByRole("main").locator(":scope > :not([hidden])");
+  await visible.getByLabel("Titel, Name, Museum oder Stadt").fill("Testmuseum");
+  await visible.getByRole("button", { name: "Suchen", exact: true }).click();
+  await visible.getByRole("link", { name: /^Testmuseum/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Testmuseum" })).toBeVisible();
+
+  const row = (name: string) => visible.getByRole("button", { name, exact: false }).and(page.locator("[aria-pressed]"));
+  // Nobody can have been to what has not opened yet.
+  await expect(row("Kommt noch")).toHaveCount(0);
+  await expect(visible.getByRole("link", { name: "Fertig" })).toHaveCount(0);
+  const before = wikidata.queries.length;
+  await row("Farbe im Test").click();
+  await row("Leere Ausstellung").click();
+  await row("Wanderschau").click();
+  await expect(visible.locator("[aria-pressed=true]")).toHaveCount(3);
+  // A stray tap can be taken back.
+  await row("Wanderschau").click();
+  await expect(row("Wanderschau")).toHaveAttribute("aria-pressed", "false");
+  await expect(visible.getByText("2 Ausstellungen, 2 Namen zum Nachschlagen")).toBeVisible();
+  // The details of all visits came together.
+  expect(wikidata.queries.slice(before).filter((query) => query.includes("owl:sameAs"))).toHaveLength(1);
+
+  await visible.getByRole("button", { name: "Bearbeiten: Leere Ausstellung" }).click();
+  await expect(page.getByRole("dialog").getByRole("textbox", { name: "Jahr" })).toHaveValue("2018");
+  await page.getByRole("dialog").getByRole("textbox", { name: "Jahr" }).fill("2017");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  // Now it has a date of its own, which a tap must not delete.
+  await expect(row("Leere Ausstellung")).toHaveCount(0);
+
+  await visible.getByRole("link", { name: "Fertig" }).click();
+  // A running exhibition was not checked in to by this.
+  await expect(page.getByRole("heading", { level: 1, name: "In welcher Ausstellung bist du?" })).toBeVisible();
+  await page.getByLabel("Name oder Titel vom Schild").fill("Blaues Quadrat");
+  await expect(page.getByRole("heading", { name: "Blaues Quadrat" })).toBeVisible();
+
+  // Later, older visits are safe, and the way back leads to the list.
+  await tab(page, "Besuche");
+  await page.reload();
+  await page.getByRole("link", { name: "Besuch nachtragen" }).click();
+  await page.goto("#/collect/museums/Q200");
+  await expect(row("Wanderschau")).toBeVisible();
+  await expect(row("Farbe im Test")).toHaveCount(0);
+  await visible.getByRole("link", { name: "Fertig" }).click();
+  await expect(page.locator(".history > li")).toHaveCount(2);
+});
+
+test("adding visits starts with museums nearby, and results survive a look at one", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.00123, longitude: 8.38354 });
+  await page.goto("#/collect");
+  const visible = page.getByRole("main").locator(":scope > :not([hidden])");
+  await visible.getByRole("button", { name: "In meiner Nähe" }).click();
+  await visible.getByRole("link", { name: /^Testmuseum/ }).click();
+  await expect(visible.locator("[aria-pressed]").first()).toBeVisible();
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(visible.getByRole("link", { name: /^Testmuseum/ })).toBeVisible();
+});
+
+test("a visit can only be added once the exhibition has opened", async ({ page }) => {
+  await page.goto("#/exhibitions/Q107");
+  await expect(page.getByText("Zuletzt aktualisiert")).toBeVisible();
+  await expect(page.getByText("Demnächst")).toBeVisible();
+  await expect(page.locator(".action-bar")).toHaveCount(0);
+  // Over: no check-in.
+  await page.goto("#/exhibitions/Q101");
+  await expect(page.getByRole("button", { name: "Da war ich", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ich bin gerade hier" })).toHaveCount(0);
+  // Running: both.
+  await page.goto("#/exhibitions/Q100");
+  await expect(page.getByRole("button", { name: "Da war ich", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ich bin gerade hier" })).toBeVisible();
+});
+
+test("the date of a visit is never invented, and the dialog keeps its size", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("#/exhibitions/Q108");
+  await page.getByRole("button", { name: "Da war ich", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("radio", { name: "Weiß ich nicht mehr" })).toBeChecked();
+  const sheet = page.locator(".sheet");
+  const height = (await sheet.boundingBox())!.height;
+  for (const precision of ["Tag", "Jahr", "Monat"]) {
+    await dialog.locator(".segments").getByText(precision, { exact: true }).click();
+    expect((await sheet.boundingBox())!.height, precision).toBeCloseTo(height, 0);
+    expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth), precision).toBe(0);
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await dialog.locator(".segments").getByText("Weiß ich nicht mehr").click();
+  }
+  await dialog.locator(".segments").getByText("Monat", { exact: true }).click();
+  // The month tells the year.
+  await dialog.getByLabel("Monat", { exact: true }).last().selectOption("02");
+  await expect(dialog.getByRole("textbox", { name: "Jahr" })).toHaveValue("2019");
+  await dialog.getByLabel("Monat", { exact: true }).last().selectOption("10");
+  await expect(dialog.getByRole("textbox", { name: "Jahr" })).toHaveValue("2018");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.locator(".own-visits")).toContainText("Oktober 2018");
 });

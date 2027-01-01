@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { usefulDescription } from "../domain/description";
-import { mayBeOpen, organizersToShow, phaseOf } from "../domain/exhibitions";
+import { mayBeOpen, mayHaveOpened, organizersToShow, phaseOf } from "../domain/exhibitions";
 import { isIdentifiable, sortVisits } from "../domain/sightings";
 import type { Creator, Qid, Visit, Work } from "../domain/types";
 import { needsDetails, refreshExhibition, refreshThumbnails, type RefreshResult } from "../services/sync";
@@ -114,6 +114,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
   const phase = phaseOf(exhibition, today);
   const current = phase === "running" || phase === "upcoming";
   const isHere = visits.some((visit) => visit.date.value === today);
+  const opened = mayHaveOpened(exhibition, today);
   const canBeHere = !isHere && mayBeOpen(exhibition, today);
   /** One tap, then straight to looking up works. Only a touring exhibition needs to know where. */
   const checkIn = () => {
@@ -164,7 +165,7 @@ export function ExhibitionPage({ id }: { id: Qid }) {
                 );
               })}
             </ul>
-            <Button className="button small quiet" onPress={() => setDialog("visit")}>{t.exhibition.again}</Button>
+            {opened && <Button className="button small quiet" onPress={() => setDialog("visit")}>{t.exhibition.again}</Button>}
           </section>
         )}
 
@@ -205,13 +206,13 @@ export function ExhibitionPage({ id }: { id: Qid }) {
         )}
       </div>
 
-      {library && (isHere || canBeHere || visits.length === 0) && (
+      {library && (isHere || canBeHere || (opened && visits.length === 0)) && (
         <div className="action-bar">
           {isHere && <a className="button primary wide" href={paths.home}>{t.home.lookUp}</a>}
           {canBeHere && (
             <Button className="button primary wide" isDisabled={checkingIn} onPress={checkIn}>{t.exhibition.here}</Button>
           )}
-          {visits.length === 0 && (
+          {opened && visits.length === 0 && (
             <Button className={`button wide ${canBeHere ? "quiet" : "primary"}`} onPress={() => setDialog("visit")}>
               {t.exhibition.wasThere}
             </Button>

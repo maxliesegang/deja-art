@@ -24,11 +24,13 @@ export const stickerColor = (id: Qid): `hue-${number}` => `hue-${Number(id.slice
  * The field every page starts with. Yellow for the main pages, the sticker's colour for an exhibition,
  * neutral for places and people.
  */
-export function PageHead({ title, tone, back, children }: {
+export function PageHead({ title, tone, back, action, children }: {
   /** Undefined while the name is not known yet. */
   title: string | undefined;
   tone: "brand" | "neutral" | `hue-${number}`;
   back?: boolean;
+  /** One short button next to the title. */
+  action?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useApp();
@@ -41,7 +43,7 @@ export function PageHead({ title, tone, back, children }: {
   return (
     <header className={`head ${tone}`} ref={head}>
       {back && <BackButton />}
-      <h1 tabIndex={-1}>{shown}</h1>
+      {action ? <div className="title-line"><h1 tabIndex={-1}>{shown}</h1>{action}</div> : <h1 tabIndex={-1}>{shown}</h1>}
       {children}
     </header>
   );
@@ -152,6 +154,7 @@ export function EditButton({ label, onPress }: { label: string; onPress: () => v
   );
 }
 
+/** Leads to a place, or to choosing from its exhibitions. */
 export function PlaceRow({ href, title, detail, end, icon }: {
   href: string;
   title: string;

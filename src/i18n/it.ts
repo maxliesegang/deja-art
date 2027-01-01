@@ -44,7 +44,7 @@ export const it: Messages = {
     where: "In quale mostra sei?",
     byName: "Cerca",
     seen: "Già visto?",
-    seenText: "Indica qui sopra dove sei o aggiungi visite passate. Poi potrai scoprire qui dove hai già incontrato un nome o un’opera.",
+    seenText: "Aggiungi qualche mostra passata. Poi potrai scoprire qui dove hai già incontrato un nome o un’opera.",
     checkedIn: "Visita di oggi",
     open: "Vai alla mostra",
     other: "Un’altra mostra",
@@ -209,6 +209,7 @@ export const it: Messages = {
     venueUnknown: "Non ricordo",
     run: (period) => `In mostra: ${period}`,
     someTime: "In un momento imprecisato della mostra",
+    noDate: "La visita viene salvata senza una data precisa.",
     outside: (period) => `Periodo della mostra: ${period}. La data è giusta?`,
     invalid: "Inserisci una data valida che non sia nel futuro.",
     chooseVenue: "Scegli dove sei stato/a.",
@@ -216,14 +217,15 @@ export const it: Messages = {
   history: {
     title: "Visite",
     add: "Aggiungi una visita passata",
+    addShort: "Aggiungi",
     empty: "Qui appariranno le tue visite.",
     edit: "Modifica",
     deleteTitle: "Eliminare la visita?",
     deleteText: (title) => `«${title}» verrà rimossa dalle tue visite.`,
     backup: "Salva e trasferisci",
     backupText: "Le tue visite sono solo su questo dispositivo. Con un file di esportazione puoi salvarle o trasferirle su un altro dispositivo.",
-    export: "Esporta le visite",
-    import: "Importa visite",
+    export: "Esporta",
+    import: "Importa",
     imported: (added, skipped) =>
       `${n(added, "visita importata", "visite importate")}${skipped ? `, ${skipped} già ${skipped === 1 ? "presente" : "presenti"}` : ""}.`,
     importErrors: {
@@ -231,6 +233,13 @@ export const it: Messages = {
       "newer-version": "Il file proviene da una versione più recente dell’app. Non è stato importato nulla.",
       "invalid-visit": "Il file è danneggiato. Non è stato importato nulla.",
     },
+  },
+  collect: {
+    title: "Che cosa hai già visto?",
+    intro: "Cerca un museo o una città e tocca ciò che hai visto. Non serve una data precisa.",
+    pick: "Tocca ciò che hai visto.",
+    progress: (visits, names) => `${n(visits, "mostra", "mostre")}${names ? `, ${n(names, "nome", "nomi")} da cercare` : ""}`,
+    done: "Fine",
   },
   hints: {
     installTitle: "Nella schermata Home",

@@ -59,7 +59,7 @@ export const ar: Messages = {
     where: "في أي معرض أنت الآن؟",
     byName: "بحث",
     seen: "هل سبقت لك رؤيته؟",
-    seenText: "البداية بتحديد مكانك في الأعلى أو بإضافة زيارات سابقة. بعدها يمكنك أن تعرف هنا أين صادفت اسمًا أو عملًا من قبل.",
+    seenText: "بعد إضافة بعض المعارض السابقة يمكنك أن تعرف هنا أين صادفت اسمًا أو عملًا من قبل.",
     checkedIn: "أنت هنا اليوم",
     open: "عرض المعرض",
     other: "معرض آخر",
@@ -220,6 +220,7 @@ export const ar: Messages = {
     venueUnknown: "لا أتذكر",
     run: (period) => `مدة المعرض: ${period}`,
     someTime: "في وقت ما خلال مدة المعرض",
+    noDate: "ستُحفظ الزيارة بدون تاريخ محدد.",
     outside: (period) => `مدة المعرض: ${period}. هل التاريخ صحيح؟`,
     invalid: "يُرجى إدخال تاريخ صالح لا يقع في المستقبل.",
     chooseVenue: "يُرجى اختيار المكان الذي كنت فيه.",
@@ -227,14 +228,15 @@ export const ar: Messages = {
   history: {
     title: "الزيارات",
     add: "إضافة زيارة سابقة",
+    addShort: "إضافة",
     empty: "ستظهر زياراتك هنا.",
     edit: "تعديل",
     deleteTitle: "حذف الزيارة؟",
     deleteText: (title) => `سيُزال «${title}» من زياراتك.`,
     backup: "النسخ الاحتياطي والنقل",
     backupText: "زياراتك محفوظة على هذا الجهاز فقط. يتيح لك ملف التصدير الاحتفاظ بنسخة منها أو نقلها إلى جهاز آخر.",
-    export: "تصدير الزيارات",
-    import: "استيراد الزيارات",
+    export: "تصدير",
+    import: "استيراد",
     imported: (added, skipped) =>
       `الزيارات المستوردة: ${added}${skipped ? `، الموجودة من قبل: ${skipped}` : ""}.`,
     importErrors: {
@@ -242,6 +244,13 @@ export const ar: Messages = {
       "newer-version": "هذا الملف من إصدار أحدث من التطبيق. لم يُستورد شيء.",
       "invalid-visit": "الملف تالف. لم يُستورد شيء.",
     },
+  },
+  collect: {
+    title: "ما المعارض التي زرتها؟",
+    intro: "يمكنك البحث عن متحف أو مدينة ثم لمس المعارض التي زرتها. لا حاجة إلى تاريخ محدد.",
+    pick: "يكفي لمس المعارض التي زرتها.",
+    progress: (visits, nameCount) => `${exhibitions(visits)}${nameCount ? `، ${names(nameCount)} للبحث` : ""}`,
+    done: "تم",
   },
   hints: {
     installTitle: "الإضافة إلى الشاشة الرئيسية",
